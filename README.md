@@ -1,7 +1,6 @@
 # Launchpad Pro MIDI 2.0
 
-An old grid, a finer touch.
-
+See [Alemebic MIDI2 Synth](https://github.com/IC-Alchemy/Alembic_MIDI2_Synth/) for software that you can test all features of this hardware 
 Firmware that turns the original 2015 Novation Launchpad Pro into a USB MIDI 2.0 scale instrument. The pads read 12-bit raw sensors, so instead of squeezing that into 7 bits, velocity goes out as 16-bit and pressure as 32-bit.
 
 The target is Windows MIDI Services. On hosts without MIDI 2.0 it's a plain two-port USB MIDI 1.0 device.
