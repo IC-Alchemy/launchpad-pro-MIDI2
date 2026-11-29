@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #ifndef CI_JSON_H
 #define CI_JSON_H
 

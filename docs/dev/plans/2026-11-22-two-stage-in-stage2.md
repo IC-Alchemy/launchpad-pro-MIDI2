@@ -4,7 +4,7 @@
 
 **Goal:** Two-stage becomes the fourth velocity mode of the stage 2 instrument (menu Options, velocity row), next to Peak-window, Zero-latency and Fixed. The library press threshold is lowered so Zero-latency and Peak-window also play softer. Thresholds are tuned later from MIDI logs of the normal image (no measurement build).
 
-**Spec:** `docs/superpowers/specs/2026-11-21-midi2-scale-instrument-design.md` (velocity section already describes Two-stage and `PAD_LIB_THRESHOLD`).
+**Spec:** `docs/dev/specs/2026-11-21-midi2-scale-instrument-design.md` (velocity section already describes Two-stage and `PAD_LIB_THRESHOLD`).
 
 **Starting point (on this branch):** `src/pads/twostage.{h,c}` + `tests/test_twostage.c` (engine, host-tested, written for 1 tick = 1 ms), `src/platform/pads.h` (`PAD_LIB_THRESHOLD 20`, `pad_setcalibration` declaration, `pad_lib_trigger_level/release_level`). Stage 2: `src/pads/pad_engine.{h,c}` (main-loop only, `pe_poll(now)` once per ms runs `pressure_pass`), `src/instrument/settings.{h,c}` (`VEL_PEAK_WINDOW, VEL_ZERO_LATENCY, VEL_FIXED`, flash record), `src/instrument/ui.c` (menu, `ui_pad` → `pe_press(pad, scale_pad_pitch(...), ch, din, now)`), `src/app.c`.
 

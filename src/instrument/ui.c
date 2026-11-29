@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "instrument/ui.h"
 #include "instrument/settings.h"
 #include "instrument/io.h"

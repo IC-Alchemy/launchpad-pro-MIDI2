@@ -1,10 +1,12 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 /*
  * USB device properties: the control-path callbacks the ST USB-FS core calls
  * (Device_Property, User_Standard_Requests) and the descriptor tables.
  *
  * Replaces usb_prop.o / usb_desc.o of the closed archive. Every exported
  * symbol of those objects that another archive member uses is kept, with the
- * original behaviour (docs/notes/usb_prop_original.md), plus:
+ * original behaviour (docs/dev/notes/usb_prop_original.md), plus:
  * - interface 1 alt 1 (USB MIDI 2.0) and the EP1 owner switch on SET_INTERFACE,
  * - GET_INTERFACE answered per interface,
  * - the Group Terminal Block descriptor request,

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions and ideas
+    url: https://github.com/IC-Alchemy/launchpad-pro-MIDI2/discussions
+    about: Ask how something works or share what you made with it.
+  - name: Security problem
+    url: https://github.com/IC-Alchemy/launchpad-pro-MIDI2/security/advisories/new
+    about: Report it privately, not as a public issue.

@@ -41,7 +41,7 @@ Why: the bootloader device ID is 16 on this unit. The boot code patches the
 PID low byte to base + (id - 1) and appends " 16" to the product name. The
 stock base is 0x0051 (0x0051 + 15 = 0x0060). The open firmware base is 0x4051,
 so 0x4051 + 15 = 0x4060, and "Launchpad Pro MIDI 2.0" + " 16" = "Launchpad Pro
-MIDI 2.0 16" (25 characters, the limit). See `docs/notes/usb_prop_original.md`.
+MIDI 2.0 16" (25 characters, the limit). See `docs/dev/notes/usb_prop_original.md`.
 Windows may show a slightly different friendly name; record what you see.
 
 ## Your setup (pre-filled)

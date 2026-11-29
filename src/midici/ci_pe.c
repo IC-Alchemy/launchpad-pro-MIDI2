@@ -1,6 +1,8 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 /*
  * MIDI-CI Property Exchange resources. See ci_pe.h and section 8 of
- * docs/superpowers/specs/2026-11-21-midi2-scale-instrument-design.md.
+ * docs/dev/specs/2026-11-21-midi2-scale-instrument-design.md.
  */
 #include "midici/ci_pe.h"
 #include "midici/ci_identity.h"

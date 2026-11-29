@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "test.h"
 #include "pads/pad_velocity.h"
 #include "instrument/settings.h"

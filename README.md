@@ -1,10 +1,16 @@
 # Launchpad Pro MIDI 2.0
 
+[![CI](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/actions/workflows/ci.yml/badge.svg)](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/IC-Alchemy/launchpad-pro-MIDI2?include_prereleases)](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/releases)
+[![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
+
 Firmware that turns the original 2015 Novation Launchpad Pro into a USB MIDI 2.0 scale instrument. The pads have 12-bit sensors, so velocity goes out as 16-bit and pressure as 32-bit instead of being squeezed into 7 bits.
 
 It targets Windows MIDI Services. On hosts without MIDI 2.0 it shows up as a plain two-port USB MIDI 1.0 device. [Alembic](https://github.com/IC-Alchemy/Alembic_MIDI2_Synth) is a synth that exercises every feature.
 
-Built on Novation's [open Launchpad Pro firmware](https://github.com/dvhdr/launchpad-pro) (BSD, see `LICENSE`).
+Built on Novation's [open Launchpad Pro firmware](https://github.com/dvhdr/launchpad-pro) (BSD, see `LICENSE`). This is an independent project, not made or endorsed by Novation.
+
+**Quick start:** download the latest `.syx` from [Releases](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/releases) and follow [Flash](#flash). You only need to [build](#build) if you want to change the code.
 
 ## Status
 
@@ -56,7 +62,7 @@ The bootloader sits in protected flash, so a bad image can't brick the unit.
 
 1. Unplug the Launchpad Pro and any DIN cables.
 2. Hold Setup while you plug in USB, straight to the computer, not through a VM.
-3. Send `build/launchpad_pro.syx` with a SysEx tool: MIDI-OX on Windows, SysEx Librarian on macOS, or `amidi -p hw:1,0,0 -s build/launchpad_pro.syx -i 2` on Linux.
+3. Send the `.syx` (from Releases, or `build/launchpad_pro.syx` if you built it) with a SysEx tool: MIDI-OX on Windows, SysEx Librarian on macOS, or `amidi -p hw:1,0,0 -s build/launchpad_pro.syx -i 2` on Linux.
 4. The grid scrolls "upgrading...". Leave it until it reboots. If the upload fails, raise the delay between SysEx messages and try again.
 
 Always use the hold-Setup method. Updater tools can't reach the bootloader while the device is in MIDI 2.0 mode. If MIDI-OX can't see the bootloader through Windows MIDI Services, switch the device to the in-box USB Audio driver in Device Manager.
@@ -78,3 +84,11 @@ The USB stack and the low-level pad, LED, DIN and flash code live in Novation's 
 | `tests/`, `tools/` | Host tests, simulator, image size check |
 
 Hardware: STM32F103RB (Cortex-M3, 72 MHz), 20 KiB RAM, 128 KiB flash. The app occupies `0x08006400` to `0x0801F7FF`, and the page at `0x0801F800` holds saved settings. There's no hardware debugger, because opening the unit risks the pad sensor sheet. Debugging is LEDs, MIDI output and host tests.
+
+## Contributing
+
+Bug reports from people who've flashed it help most. Use the [issue forms](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/issues/new/choose), and take questions to [Discussions](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/discussions). [CONTRIBUTING.md](CONTRIBUTING.md) covers building, testing and pull requests, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each release. Security problems go through [SECURITY.md](SECURITY.md).
+
+## License
+
+BSD 3-Clause, see [LICENSE](LICENSE). Bundled third-party code and its licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Novation and Launchpad are trademarks of Focusrite Audio Engineering Ltd.

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 /*
  * STM32F103 implementation of platform.h (firmware only; the host tests use
  * the stand-in in tests/stubs/stubs.c).

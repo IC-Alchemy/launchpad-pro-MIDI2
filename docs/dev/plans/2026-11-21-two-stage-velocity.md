@@ -8,7 +8,7 @@
 
 **Tech Stack:** C99, arm-none-eabi-gcc, vendor `lib/launchpad_pro.a`, host test harness `tests/` (`make test`), simulator (`build/simulator`).
 
-**Spec:** `docs/superpowers/specs/2026-11-21-midi2-scale-instrument-design.md` (Task 1 amends it). Read "Velocity" (lines ~110-132) and "Pad engine" (section 3) first.
+**Spec:** `docs/dev/specs/2026-11-21-midi2-scale-instrument-design.md` (Task 1 amends it). Read "Velocity" (lines ~110-132) and "Pad engine" (section 3) first.
 
 ## Why (from player)
 
@@ -61,13 +61,13 @@ Dynamic playing whole point of project. Extremely soft playing most important. T
 ### Task 1: Spec amendment
 
 **Files:**
-- Modify: `docs/superpowers/specs/2026-11-21-midi2-scale-instrument-design.md`
+- Modify: `docs/dev/specs/2026-11-21-midi2-scale-instrument-design.md`
 
 - [ ] **Step 1: Edit spec.** Goal 6: "three velocity algorithms": Peak-window, Zero-latency, Two-stage. Velocity approaches section: add Two-stage paragraph (copy "Design decisions" above, short), add library threshold lowering (`PAD_LIB_THRESHOLD = 20`, floor ~11% vs ~35%, chatter below 20). Options page row 1: `Peak-window / Zero-latency / Two-stage / Fixed`. PE `X-PlayOptions.velocityMode`: add `twoStage`. Pad engine section: Two-stage owns press/release from raw ADC, library pad events ignored in that mode. Left-to-builder: thresholds from measurement (Task 3). Checkpoint doc line "softest hit ... about 0x5400": correct to ~0x5980 (358) for stock threshold, note new threshold changes it.
 - [ ] **Step 2: Commit**
 
 ```bash
-git add docs/superpowers/specs/2026-11-21-midi2-scale-instrument-design.md docs/checkpoint-1-transport.md
+git add docs/dev/specs/2026-11-21-midi2-scale-instrument-design.md docs/checkpoint-1-transport.md
 git commit -m "spec: add two-stage velocity mode and lower library press threshold"
 ```
 
