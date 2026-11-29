@@ -206,7 +206,7 @@ uint32_t USB_SIL_Write(uint8_t ep_addr, uint8_t *buf, uint32_t n)
 	return n;
 }
 
-/* same behaviour as usb_core.o's (see docs/notes/usb_prop_original.md) */
+/* same behaviour as usb_core.o's (see docs/dev/notes/usb_prop_original.md) */
 uint8_t *Standard_GetDescriptorData(uint16_t len, ONE_DESCRIPTOR *desc)
 {
 	uint16_t off = pInformation->Ctrl_Info.Usb_wOffset;

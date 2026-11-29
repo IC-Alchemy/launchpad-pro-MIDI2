@@ -5,7 +5,7 @@
  * Types and entry points of the ST USB-FS device library v3.x objects kept in
  * the closed archive (usb_core.o, usb_init.o, usb_regs.o, usb_sil.o, ...).
  * Written from the documented v3.x layout and checked against the archive
- * disassembly (offsets in docs/notes/usb_prop_original.md); not copied from
+ * disassembly (offsets in docs/dev/notes/usb_prop_original.md); not copied from
  * ST sources.
  */
 

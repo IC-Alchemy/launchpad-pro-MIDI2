@@ -1,7 +1,7 @@
 /*
  * EP1 OUT (host → device) callback; replaces usb_endp.o of the closed archive.
  *
- * Alt 0 (USB MIDI 1.0): the original behaviour (docs/notes/usb_prop_original.md):
+ * Alt 0 (USB MIDI 1.0): the original behaviour (docs/dev/notes/usb_prop_original.md):
  * the packet goes byte by byte into MIDIToDev for c_midi's parser, or is
  * dropped with EP1 RX NAK if MIDIToDev still holds data. EP1 RX is left NAK;
  * midi_parsers_poll re-arms it once the fifos are empty.

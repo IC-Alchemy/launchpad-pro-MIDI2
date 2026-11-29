@@ -24,7 +24,7 @@ void __wrap_midi_flush_windows_buffer(void);
 void __wrap_hal_send_midi(uint8_t port, uint8_t status, uint8_t d1, uint8_t d2);
 void __wrap_hal_send_sysex(uint8_t port, const uint8_t *data, uint16_t len);
 
-/* ---- control-transfer driver, mimicking usb_core.o (see docs/notes) ---- */
+/* ---- control-transfer driver, mimicking usb_core.o (see docs/dev/notes) ---- */
 
 static void setup_request(uint8_t type, uint8_t req, uint16_t wValue, uint16_t wIndex,
                           uint16_t wLength)

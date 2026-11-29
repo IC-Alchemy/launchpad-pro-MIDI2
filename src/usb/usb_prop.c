@@ -4,7 +4,7 @@
  *
  * Replaces usb_prop.o / usb_desc.o of the closed archive. Every exported
  * symbol of those objects that another archive member uses is kept, with the
- * original behaviour (docs/notes/usb_prop_original.md), plus:
+ * original behaviour (docs/dev/notes/usb_prop_original.md), plus:
  * - interface 1 alt 1 (USB MIDI 2.0) and the EP1 owner switch on SET_INTERFACE,
  * - GET_INTERFACE answered per interface,
  * - the Group Terminal Block descriptor request,

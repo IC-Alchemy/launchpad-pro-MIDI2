@@ -4,7 +4,7 @@
 /*
  * Internals of the closed lib/launchpad_pro.a that the USB MIDI 2.0 code
  * needs. Layouts come from the archive disassembly
- * (docs/notes/usb_prop_original.md). DinRx and USBParserToDev are local
+ * (docs/dev/notes/usb_prop_original.md). DinRx and USBParserToDev are local
  * symbols of c_midi.o that the build makes global with objcopy.
  */
 
