@@ -1,50 +1,32 @@
-# Object files
+# Build output (make, simulator, host tests, e2e)
+/build/
 *.o
-*.ko
-*.obj
+*.d
 *.elf
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Libraries
-*.lib
-*.la
-*.lo
-
-# Shared objects (inc. Windows DLLs)
-*.dll
-*.so
-*.so.*
-*.dylib
-
-# Executables
+*.hex
+*.bin
+*.map
 *.exe
 *.out
-*.app
-*.i*86
-*.x86_64
-*.hex
 
-# Debug files
-*.dSYM/
-
-# Environment
-.vagrant
-build
+# Editors and IDEs
+.vscode/
+.idea/
+.vs/
 .project
 .cproject
+.DS_Store
 
+# Xcode (tools/osx simulator project)
+xcuserdata/
 *.xcworkspacedata
-
 *.xccheckout
-
 *.xcuserstate
-
 *.xcscheme
-
-tools/osx/simulator.xcodeproj/xcuserdata/davehodder.xcuserdatad/xcschemes/xcschememanagement.plist
-
 *.xcbkptlist
-tools/osx/simulator.xcodeproj/xcuserdata
+*.dSYM/
+
+# Local copies of firmware images. Release images live on the Releases page;
+# the factory image in resources/ is the one tracked .syx.
+*.syx
+!resources/Launchpad Pro-1.0.154.syx

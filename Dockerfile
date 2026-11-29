@@ -1,22 +1,16 @@
-# phusion
-FROM phusion/baseimage:0.11
+# Build environment matching the one the README is checked on.
+#
+#   docker build -t launchpad-pro-midi2 .
+#   docker run --rm -v "$PWD":/src launchpad-pro-midi2 make test
+#   docker run --rm -v "$PWD":/src launchpad-pro-midi2 make
+FROM ubuntu:24.04
 
-# Use baseimage-docker's init system.
-CMD ["/sbin/my_init"]
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      build-essential git ca-certificates \
+      gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi \
+ && rm -rf /var/lib/apt/lists/*
 
-# Set Env
-ENV DEBIAN_FRONTEND noninteractive
-ENV path /launchpad-pro
-
-# Set the working directory
-WORKDIR ${path}
-
-# Copy the current directory contents into the container at ${path}
-#ADD . ${path}
-
-# Distro management
-RUN apt-get update && apt-get install -y build-essential gcc-arm-none-eabi && \
-	apt-get clean && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
-
-# Run shell
-CMD ["/bin/bash"]
+WORKDIR /src
+CMD ["make"]
