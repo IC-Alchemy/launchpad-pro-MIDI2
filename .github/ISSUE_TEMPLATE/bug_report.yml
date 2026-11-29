@@ -1,0 +1,38 @@
+name: Bug report
+description: Something on the Launchpad doesn't behave the way the docs say.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Firmware version
+      description: The Release you flashed (for example v0.9.0-alpha), or the commit you built.
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host
+      description: OS and version, and the Windows MIDI Services version if you use it.
+      placeholder: Windows 11 24H2, Windows MIDI Services 1.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: Steps to reproduce, including the Setup menu settings that matter (layout, velocity mode, tuning, split).
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened
+    validations:
+      required: true
+  - type: textarea
+    id: capture
+    attributes:
+      label: MIDI capture
+      description: Paste a MIDI monitor capture if you have one. `midi endpoint monitor` works well on Windows.
+      render: text
