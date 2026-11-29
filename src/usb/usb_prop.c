@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 /*
  * USB device properties: the control-path callbacks the ST USB-FS core calls
  * (Device_Property, User_Standard_Requests) and the descriptor tables.

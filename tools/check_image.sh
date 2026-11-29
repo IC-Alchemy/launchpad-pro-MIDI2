@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-FileCopyrightText: 2026 IC Alchemy
 # Usage: check_image.sh ELF
 # Verifies the image fits below the end of the app flash region, including the
 # last 35-byte block hextosyx reads (blocks start at base + 32*k while < end).

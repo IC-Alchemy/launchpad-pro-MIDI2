@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "ump/ump.h"
 
 uint8_t ump_word_count(uint32_t word0)

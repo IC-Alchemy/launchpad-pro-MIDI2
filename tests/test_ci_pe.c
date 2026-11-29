@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 /* MIDI-CI Property Exchange: the JSON writer and reader, and the resources. */
 #include <stdlib.h>
 #include "test.h"

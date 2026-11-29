@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 /*
  * EP1 OUT (host → device) callback; replaces usb_endp.o of the closed archive.
  *

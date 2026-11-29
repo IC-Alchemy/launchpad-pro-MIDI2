@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "pads/twostage.h"
 
 /* Q8 times are modulo 2^32; the mask keeps that true where u32 is wider (host tests) */

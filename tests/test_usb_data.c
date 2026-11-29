@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "test.h"
 #include "stubs/stubs.h"
 #include "usb/usb_compat.h"

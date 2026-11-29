@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 /*
  * USB MIDI 2.0 EP1 ownership: which side (c_midi's USB MIDI 1.0 path in alt 0,
  * the UMP path in alt 1) owns EP1, the switch between them, and the alt 1

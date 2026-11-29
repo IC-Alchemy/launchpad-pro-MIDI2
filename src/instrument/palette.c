@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "instrument/palette.h"
 
 /* [palette][role]: OFF, OUT, SCALE, THIRD, FIFTH, ROOT.

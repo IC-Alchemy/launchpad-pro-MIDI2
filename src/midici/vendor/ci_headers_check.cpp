@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 // Compile-only check that the vendored MIDI-CI headers build freestanding for the target.
 // Built with the firmware (Makefile FW_CXX_SOURCES) so the headers are always checked against the
 // real flags; emits no code. See README.md.

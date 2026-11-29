@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "midici/responder.h"
 #include "midici/ci_identity.h"
 #include "midici/initiator.h"
