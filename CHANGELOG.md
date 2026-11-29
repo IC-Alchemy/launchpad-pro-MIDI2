@@ -7,6 +7,8 @@ with 0, any release may change settings or MIDI behaviour.
 
 ## [Unreleased]
 
+## [0.10.0-alpha] - 2026-11-29
+
 ### Added
 - MIDI-CI 1.2 responder and initiator on the Standalone Function Block, with
   Property Exchange: `DeviceInfo`, `ChannelList`, `X-ScaleSettings`,
@@ -40,5 +42,6 @@ First public test build.
 - 16-bit velocity with three detection algorithms, and 32-bit pressure.
 - DIN bridge on the MIDI Port.
 
-[Unreleased]: https://github.com/IC-Alchemy/launchpad-pro-MIDI2/compare/v0.9.0-alpha...HEAD
+[Unreleased]: https://github.com/IC-Alchemy/launchpad-pro-MIDI2/compare/v0.10.0-alpha...HEAD
+[0.10.0-alpha]: https://github.com/IC-Alchemy/launchpad-pro-MIDI2/compare/v0.9.0-alpha...v0.10.0-alpha
 [0.9.0-alpha]: https://github.com/IC-Alchemy/launchpad-pro-MIDI2/releases/tag/v0.9.0-alpha
