@@ -25,7 +25,7 @@ tested on the host with a recorder.
 **Tech Stack:** C99, arm-none-eabi-gcc (Cortex-M3), host gcc for tests and
 the simulator. The stage 1 `midi2.h` API is used underneath.
 
-**Spec:** `docs/superpowers/specs/2026-11-21-midi2-scale-instrument-design.md`.
+**Spec:** `docs/dev/specs/2026-11-21-midi2-scale-instrument-design.md`.
 This plan covers spec §3–§6, the instrument parts of §5 and §7, and delivery
 stage 2. Stage 1 hardware results: `docs/checkpoint-1-results.md`.
 

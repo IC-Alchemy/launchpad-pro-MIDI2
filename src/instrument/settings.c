@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "instrument/settings.h"
 #include "instrument/io.h"
 #include "scales/scales.h"

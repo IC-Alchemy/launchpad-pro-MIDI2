@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 /*
  * USB descriptors for the MIDI 2.0 device (stage 1).
  *

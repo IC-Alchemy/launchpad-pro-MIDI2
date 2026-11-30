@@ -1,17 +1,12 @@
 # Launchpad Pro MIDI 2.0
 
-Custom firmware that turns a Novation Launchpad Pro (original, 2015 model) into
-a **USB MIDI 2.0 scale instrument**. Pad velocity goes out as 16-bit values and
-pad pressure as 32-bit values, read from the pads' raw 12-bit sensors, instead
-of being squeezed into MIDI 1.0's 7 bits. The target host is Windows with
-Windows MIDI Services. The device still works as a plain two-port USB MIDI 1.0
-device on hosts without MIDI 2.0 support.
+[![CI](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/actions/workflows/ci.yml/badge.svg)](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/IC-Alchemy/launchpad-pro-MIDI2?include_prereleases)](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/releases)
+[![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-blue)](LICENSE)
 
-Built on Novation's [open Launchpad Pro firmware](https://github.com/dvhdr/launchpad-pro)
-(BSD licence, see `LICENSE`). The full design is in
-`docs/superpowers/specs/2026-11-21-midi2-scale-instrument-design.md`.
+Firmware that turns the original 2015 Novation Launchpad Pro into a USB MIDI 2.0 scale instrument. The pads have 12-bit sensors, so velocity goes out as 16-bit and pressure as 32-bit instead of being squeezed into 7 bits.
 
-## Where things stand
+It targets Windows MIDI Services. On hosts without MIDI 2.0 it shows up as a plain two-port USB MIDI 1.0 device. [Alembic](https://github.com/IC-Alchemy/Alembic_MIDI2_Synth) is a synth that exercises every feature.
 
 | Stage | What | Status |
 |---|---|---|
@@ -93,37 +88,22 @@ The app has 101 KB of flash and 20 KB of RAM. `make` prints the exact flash marg
   "Standalone Port" and "MIDI Port".
 
 ### Notes in other tunings
+Built on Novation's [open Launchpad Pro firmware](https://github.com/dvhdr/launchpad-pro) (BSD, see `LICENSE`). This is an independent project, not made or endorsed by Novation.
 
-In a twelve-note tuning a pad plays the same note number as in 12-EDO, and
-only the pitch changes. In a tuning with another number of degrees,
-consecutive note numbers are consecutive degrees, counted from note
-60 + root (the usual keyboard mapping for microtonal synths): in 24-EDO note
-61 is a quarter tone above 60. In the MIDI 2.0 Protocol every Note On then
-carries the exact pitch as a Pitch 7.9 attribute (attribute type 3), so a
-MIDI 2.0 synth plays it in tune with no setup. The attribute is left off in
-12-EDO at A4 = 440.0 Hz. DIN and the MIDI 1.0 Protocol get the plain note
-number; a MIDI 1.0 synth needs the same tuning loaded to follow.
+**Quick start:** download the latest `.syx` from [Releases](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/releases) and follow [Flash](#flash). You only need to [build](#build) if you want to change the code.
 
-The full pad map of the menu and every check to run on the hardware are in
-`docs/checkpoint-2-instrument.md`.
+## Status
 
-## MIDI-CI with MIDI2Sound
+The USB MIDI 2.0 transport is tested on hardware ([results](docs/checkpoint-1-results.md)). Everything else passes host tests and still needs a hardware check:
 
-The Standalone Function Block supports MIDI-CI 1.2 over USB UMP. It answers
-Discovery and Product Instance ID inquiries, handles MUID invalidation,
-collisions, and negative acknowledgments, and supports Property Exchange
-(Common Rules for PE 1.2, ASCII JSON). Discovery advertises Property Exchange. The Windows
-UI calls UMP group 0 **Group 1**.
-
-When a peer advertises Profile Configuration, the Launchpad sends a
-Function Block Profile Inquiry. It counts enabled and disabled entries from
-channel, Group, and Function Block replies and publishes the snapshot after the
-final `0x7F` reply, even when both lists in that reply are empty. This follows
-section 2.4 of the [Common Rules for MIDI-CI Profiles v1.1](https://midi.org/common-rules-for-midi-ci-profiles).
-The Launchpad implements no local Profile. It returns a MIDI-CI NAK for incoming
-Profile requests, including the requested Profile ID where applicable.
-
-Property Exchange resources, one request at a time, messages up to 320 bytes:
+| Stage | What | Hardware check |
+|---|---|---|
+| 2 | Scale engine, five layouts, velocity modes, pressure, Setup menu, saved settings | [checkpoint 2](docs/checkpoint-2-instrument.md) |
+| 2b | Two-stage velocity (thresholds are first guesses) | same doc |
+| 2c | 29 tunings, 56 scales, A4 reference, MIDI 2.0 pitch attribute | section 18 |
+| 2d | Palettes and split surface | section 19 |
+| 3 | MIDI-CI and Property Exchange | pending |
+| 4 | Final hardware pass | not started |
 
 | Resource | Get | Set | Subscribe | What it holds |
 |---|---|---|---|---|
@@ -135,144 +115,70 @@ Property Exchange resources, one request at a time, messages up to 320 bytes:
 | `X-ScaleList` | yes | | | 61 objects with a `name` field, in `scale` order |
 | `X-TuningList` | yes | | | The 29 tunings: `id`, `name`, `degrees`, and `scales` (the scales it offers, in menu order; left out for twelve-note tunings, which offer scales 0 to 30) |
 | `X-SurfaceSettings` | yes | full and partial | yes | `palette` and `upperPalette` (`ocean`, `citrus`, `glacier`, `contrast`, `rose`, `amethyst`), `splitMode` (`off`, `x`, `y`), `upperChannel` (1 to 16). The legacy `split` boolean is also accepted. The primary half's channel is `channel` in `X-PlayOptions` |
+## Playing it
 
-A partial Set uses `"setPartial":true` and JSON Pointer keys such as `"/root"`.
-Legacy Settings editors can still send a subset of plain keys. Both operations
-use the same validation and flash save schedule as the Setup menu. One bad field rejects the whole Set with
-status 400, and so does a `scale` the tuning doesn't offer. A Set that changes
-`tuning` without a `scale` keeps the scale if the new tuning offers it, and
-otherwise moves to the tuning's default scale. Each settings resource has one subscriber, which
-gets a full notify when the settings change from the menu or from another
-initiator. Subscriptions end on USB reset, an alternate-setting change, or MUID
-invalidation. Competing requests and subscriptions can return status 343.
-Flow control and encodings other than ASCII JSON receive 406 and 415.
+The grid is a scale keyboard. It starts in C major, "In-key 4ths" layout, with the bottom-left pad on note 60. Buttons 91 and 92 move the octave, 93 and 94 the root.
 
-The firmware exposes USB UMP, USB MIDI 1.0, and DIN MIDI. A host bridge is
-required to connect the Launchpad over Network MIDI 2.0 UDP.
+- **Velocity:** Peak-window (default, best reading in 3 ms), Zero-latency, Two-stage (for soft playing) or Fixed, each with a Soft, Linear or Hard curve.
+- **Pressure:** poly, channel or off, rate-capped so a steady hold doesn't flood the port.
+- **Tunings:** 29 from Pico2Seq, including equal divisions from 5 to 53, just, historical, Indian, Bohlen-Pierce and the Carlos scales. A4 runs from 415.0 to 466.0 Hz.
+- **Other tunings over MIDI 2.0:** each Note On carries its exact pitch, so a MIDI 2.0 synth plays in tune with no setup. Over DIN and MIDI 1.0 you get note numbers only, so load the same tuning on the synth.
+- **DIN:** the "MIDI Port" bridges to DIN both ways. DIN mirror also copies pad notes and pressure to DIN Out.
+- **Setup LED:** green means MIDI 2.0 Protocol, amber means anything else.
 
-On Windows, select the Launchpad endpoint in MIDI2Sound using Windows MIDI
-Services, open **MIDI-CI**, and click **DISCOVER**. Expect one reply on Group 1
-with Function Block 0, MIDI-CI format 2, Property Exchange in its categories,
-a Product Instance ID matching the UMP endpoint, and ResourceList and
-DeviceInfo with status 200. In Live MIDI, press and release a pad and vary its
-pressure to check MIDI 2.0 note and pressure messages. The MIDI2Sound CLI can
-also run `midi_monitor_cli --ci-discover --endpoint Launchpad --all-groups`.
-MIDI2Sound only reads Property Exchange; to try Set and Subscribe, use a PE
-editor such as the MIDI 2.0 Workbench.
+**Setup menu.** Tap Setup to open or close it, hold to peek. 95 is the scale page, 96 velocity and pressure options, 97 tuning, 98 palettes and split, 89 MIDI-CI. Settings save 2 seconds after your last change.
 
-The firmware reuses the same [MIT-licensed Microsoft MIDI-CI headers](src/midici/vendor/README.md)
-as MIDI2Sound.
+**Palettes and split** (not checked on hardware yet). The left round buttons, top down: 80 splits X, 70 splits Y, 60 turns the split off. 50, 40, 30 and 20 pick Ocean, Citrus, Glacier or Contrast. Each half of a split gets its own palette and channel.
 
-## Building
+The full pad map is in [docs/checkpoint-2-instrument.md](docs/checkpoint-2-instrument.md). MIDI-CI, Property Exchange and USB identity are in [docs/midi-ci.md](docs/midi-ci.md).
 
-You need an ARM GCC toolchain with C++17, a host `gcc`/`g++`, `make`, and the
-`tools/libintelhex` git submodule.
+## Build
 
-### Linux (Debian / Ubuntu), or Windows via WSL
+You need an ARM GCC toolchain with C++17, a host `gcc`/`g++`, `make`, and the `tools/libintelhex` submodule.
 
 ```sh
 git clone --recursive https://github.com/IC-Alchemy/launchpad-pro-MIDI2.git
 cd launchpad-pro-MIDI2
-# if you cloned without --recursive:
-git submodule update --init
-
 sudo apt-get install build-essential gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi
-
 make         # builds build/launchpad_pro.syx
-make test    # builds and runs the host unit tests
+make test    # host unit tests, should end with 0 failures
 ```
 
-This is the setup that is checked: Ubuntu 24.04 with `arm-none-eabi-gcc`
-13.2.1. `make` builds the firmware ELF, runs the host simulator as a smoke
-test, converts the image to `build/launchpad_pro.syx`, and runs
-`tools/check_image.sh` to confirm the image fits below `0x0801F800` (the end of
-the app flash region). It fails if the image does not fit. `make test` runs
-the host unit tests and should end with `0 failures`.
-`make clean` removes `build/`.
+Checked on Ubuntu 24.04 with `arm-none-eabi-gcc` 13.2.1. The build fails if the image runs past `0x0801F800`. On macOS, `brew install --cask gcc-arm-embedded` and the same steps should work, but that's untested.
 
-### macOS
+## Flash
 
-Install the Arm GNU toolchain (for example `brew install --cask gcc-arm-embedded`),
-then follow the Linux steps from `git submodule update --init`. Not tested
-for this fork.
+The bootloader sits in protected flash, so a bad image can't brick the unit.
 
-### Docker and Vagrant
+1. Unplug the Launchpad Pro and any DIN cables.
+2. Hold Setup while you plug in USB, straight to the computer, not through a VM.
+3. Send the `.syx` (from Releases, or `build/launchpad_pro.syx` if you built it) with a SysEx tool: MIDI-OX on Windows, SysEx Librarian on macOS, or `amidi -p hw:1,0,0 -s build/launchpad_pro.syx -i 2` on Linux.
+4. The grid scrolls "upgrading...". Leave it until it reboots. If the upload fails, raise the delay between SysEx messages and try again.
 
-`Dockerfile`, `Vagrantfile` and `bootstrap.sh` are from the upstream project
-and have not been updated or tested for this fork. Prefer the Linux steps above
-(WSL on Windows works the same way).
+Always use the hold-Setup method. Updater tools can't reach the bootloader while the device is in MIDI 2.0 mode. If MIDI-OX can't see the bootloader through Windows MIDI Services, switch the device to the in-box USB Audio driver in Device Manager.
 
-## Flashing
-
-Firmware is uploaded over USB as SysEx to the Launchpad Pro's bootloader. The
-bootloader lives in protected flash, so a bad image cannot brick the unit.
-
-1. Unplug the Launchpad Pro (and any DIN cables).
-2. **Hold the Setup button** and, while holding it, plug in the USB cable.
-   Plug it into the computer itself, not a virtual machine. The unit starts in
-   bootloader mode.
-3. Send `build/launchpad_pro.syx` to the Launchpad Pro's MIDI port with a SysEx
-   tool:
-   - **Windows:** MIDI-OX, *Actions > Send > SysEx File*.
-   - **macOS:** SysEx Librarian.
-   - **Linux:** `amidi -l` to find the port, then
-     `amidi -p hw:1,0,0 -s build/launchpad_pro.syx -i 2` (use your port; `-i`
-     is the pause between SysEx messages in ms).
-4. The grid scrolls "upgrading...". Do not unplug or close the sender while it
-   runs. Wait for the unit to reboot by itself.
-
-A short delay between SysEx messages keeps the upload quick. If the upload
-fails, raise the delay and try again.
-
-Notes:
-
-- **Always enter the bootloader by holding Setup while plugging in.** Updater
-  tools that send a "reboot to bootloader" SysEx do not work while this
-  firmware runs in MIDI 2.0 mode (USB alt 1), because that SysEx no longer
-  reaches the library.
-- On Windows, if MIDI-OX cannot reach the bootloader through Windows MIDI
-  Services, switch the device to the in-box legacy USB Audio driver in Device
-  Manager, or flash from a PC without Windows MIDI Services.
-- **Back to factory firmware:** flash `resources/Launchpad Pro-1.0.154.syx`
-  the same way.
-
-## Checking it on Windows
-
-With Windows MIDI Services installed, `midi endpoint list` should show an
-endpoint named "Launchpad Pro MIDI 2.0" with native protocol MIDI 2.0 and two
-Function Blocks. `midi endpoint monitor` shows the 16-bit velocities and 32-bit
-pressure as you play. The checkpoint documents in `docs/` give the full test
-procedures.
+To go back to the factory firmware, flash `resources/Launchpad Pro-1.0.154.syx` the same way.
 
 ## How it works
 
-The USB stack and the low-level pad, LED, DIN and flash code live in Novation's
-closed `lib/launchpad_pro.a`. The Makefile builds a trimmed copy of that
-archive without its USB descriptor, property and endpoint objects
-(`usb_desc.o`, `usb_prop.o`, `usb_endp.o`) and links this project's
-replacements in their place. Everything else in the library is used as is.
-`include/app.h` and its ABI are unchanged, so `hal_send_midi` and friends still
-work in both USB modes. The new API is in `include/midi2.h`.
+The USB stack and the low-level pad, LED, DIN and flash code live in Novation's closed `lib/launchpad_pro.a`. The Makefile strips its USB descriptor and endpoint objects and links ours instead, so `hal_send_midi` still works in both USB modes. The new API is in `include/midi2.h`.
 
-| Path | What is in it |
+| Path | What's in it |
 |---|---|
-| `src/app.c` | App entry points; wires the instrument to the library callbacks |
-| `src/usb/` | USB descriptors (alt 0 and alt 1), class requests, EP1 endpoint handling, Group Terminal Blocks |
-| `src/ump/` | UMP encode/decode, transmit queue, receive path, stream discovery replies |
-| `src/pads/` | Velocity math and curves, the pad engine (notes, pressure), Two-stage detector |
-| `src/scales/` | Scale table, layouts, pad colour roles, the tuning library (`tuning_data.c` is generated from Pico2Seq) |
-| `src/instrument/` | Settings model and flash record, the menu/play UI |
-| `src/platform/` | Access to library internals (raw ADC, pad calibration, interrupts) |
-| `tests/` | Host unit tests (`make test`) |
-| `tools/` | Host simulator, `hextosyx` converter, image size check |
-| `docs/` | Design spec, implementation plans, hardware checkpoint procedures and results |
-| `resources/` | Factory firmware image for recovery |
+| `src/usb/` | Descriptors, class requests, endpoints, Group Terminal Blocks |
+| `src/ump/` | UMP codec, transmit queue, receive path, stream discovery |
+| `src/midici/` | MIDI-CI responder, initiator, Property Exchange |
+| `src/pads/` | Velocity, curves, pad engine |
+| `src/scales/` | Scales, layouts, colours, tunings (generated from Pico2Seq) |
+| `src/instrument/` | Settings, flash record, menu and play UI |
+| `tests/`, `tools/` | Host tests, simulator, image size check |
 
-## Hardware
+Hardware: STM32F103RB (Cortex-M3, 72 MHz), 20 KiB RAM, 128 KiB flash. The app occupies `0x08006400` to `0x0801F7FF`, and the page at `0x0801F800` holds saved settings. There's no hardware debugger, because opening the unit risks the pad sensor sheet. Debugging is LEDs, MIDI output and host tests.
 
-STM32F103RB (Cortex-M3, 72 MHz), 20 KiB RAM, 128 KiB flash. The app occupies
-`0x08006400`–`0x0801F7FF` (101 KiB); the 1 KiB page at `0x0801F800` holds the
-saved settings. USB full speed, 64-byte bulk packets on EP1.
+## Contributing
 
-There is no supported hardware debugger (opening the unit risks damaging the
-pad sensor sheet). Debugging is by LEDs, MIDI output and the host tests.
+Bug reports from people who've flashed it help most. Use the [issue forms](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/issues/new/choose), and take questions to [Discussions](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/discussions). [CONTRIBUTING.md](CONTRIBUTING.md) covers building, testing and pull requests, and [CHANGELOG.md](CHANGELOG.md) lists what changed in each release. Security problems go through [SECURITY.md](SECURITY.md).
+
+## License
+
+BSD 3-Clause, see [LICENSE](LICENSE). Bundled third-party code and its licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Novation and Launchpad are trademarks of Focusrite Audio Engineering Ltd.

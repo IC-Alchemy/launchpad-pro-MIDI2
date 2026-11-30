@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #ifndef PAD_ENGINE_H
 #define PAD_ENGINE_H
 

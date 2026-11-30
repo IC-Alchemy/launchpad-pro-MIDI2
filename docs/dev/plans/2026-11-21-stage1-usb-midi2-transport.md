@@ -20,7 +20,7 @@ responder, TX queue, RX framing) is plain C99 and is tested on the host.
 `--wrap`, host gcc for tests and the simulator, ST USB-FS device library
 (closed, v3.x layout), USB MIDI 2.0 class spec, UMP v1.1.2.
 
-**Spec:** `docs/superpowers/specs/2026-11-21-midi2-scale-instrument-design.md`.
+**Spec:** `docs/dev/specs/2026-11-21-midi2-scale-instrument-design.md`.
 This plan covers spec §1, §2 and the transport parts of §7, plus delivery
 stage 1. Stages 2 (instrument), 3 (MIDI-CI) and 4 (final hardware pass) get
 their own plans after the checkpoint results are in.
@@ -98,7 +98,7 @@ their own plans after the checkpoint results are in.
 | `tests/test.h`, `tests/run_tests.c` | minimal assert framework and runner |
 | `tests/stubs/stubs.h`, `tests/stubs/stubs.c` | recording stubs for ST library, fifos, c_midi, app callbacks |
 | `tests/test_*.c` | one file per module |
-| `docs/notes/usb_prop_original.md` | annotated behaviour of the removed `usb_prop.o` |
+| `docs/dev/notes/usb_prop_original.md` | annotated behaviour of the removed `usb_prop.o` |
 | `docs/checkpoint-1-transport.md` | the player's hardware test procedure and results form |
 
 ---
@@ -734,7 +734,7 @@ git commit -m "usb: add MIDI 2.0 descriptors (alt 1, GTB) keeping alt 0 byte-ide
 ### Task 7: USB control path (`usb_prop.c`) and alternate-setting ownership
 
 **Files:**
-- Create: `docs/notes/usb_prop_original.md`, `src/usb/usb_compat.h`,
+- Create: `docs/dev/notes/usb_prop_original.md`, `src/usb/usb_compat.h`,
   `src/usb/usb_prop.c`, `src/usb/usb_midi2.h`, `src/usb/usb_midi2.c`
   (alt-state part), `src/platform/lib_private.h`, `tests/test_usb_prop.c`
 - Modify: `tests/stubs/stubs.{h,c}` (ST library and fifo stubs), `Makefile`
@@ -803,7 +803,7 @@ git commit -m "usb: add MIDI 2.0 descriptors (alt 1, GTB) keeping alt 0 byte-ide
   `User_Standard_Requests`, `USBDesc_StringSerial` and `MUTE_DATA` if they
   are referenced.
 
-- [ ] **Step 1: Write `docs/notes/usb_prop_original.md`**
+- [ ] **Step 1: Write `docs/dev/notes/usb_prop_original.md`**
 
 Disassemble every function in `usb_prop.o` and `usb_desc.o`
 (`arm-none-eabi-objdump -d -r` on the extracted members). For each

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 // sal_shim.h - empty definitions of the MSVC SAL annotations used by the vendored
 // microsoft/MIDI MIDI-CI headers (MidiCiMessage.h, MidiCiResponder.h).
 // Every macro is guarded with #ifndef, so this is a no-op on MSVC (sal.h wins).

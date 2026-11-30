@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 // Host simulator stand-ins for the USB MIDI 2.0 API (include/midi2.h) and the
 // vendor library's ADC_Max.  ump_scale_up comes from src/ump/ump_codec.c.
 

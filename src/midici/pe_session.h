@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #ifndef MIDICI_PE_SESSION_H
 #define MIDICI_PE_SESSION_H
 
