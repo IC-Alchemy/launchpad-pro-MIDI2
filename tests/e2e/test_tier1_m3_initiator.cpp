@@ -10,6 +10,7 @@ extern "C" {
 #if E2E_HAS_M2 && !E2E_HAS_M1 && !E2E_HAS_M3
 #include "midici/midici.h"
 #endif
+#include "instrument/palette.h"
 #include "instrument/settings.h"
 #include "instrument/ui.h"
 #include "midici/ci_identity.h"
@@ -172,7 +173,7 @@ bool led_off(uint8_t idx) {
 }
 
 bool led_is(uint8_t idx, uint8_t r, uint8_t g, uint8_t b) {
-	return e2e_leds[idx][0] == r && e2e_leds[idx][1] == g && e2e_leds[idx][2] == b;
+	return e2e::led_matches(e2e_leds[idx], r, g, b);
 }
 #endif  // E2E_HAS_M3
 
@@ -717,7 +718,8 @@ E2E_TEST(1, "T1-F15-05", "Closing Setup restores Play-page ROLE_ROOT LEDs and re
 
 	fw.tap_setup(50);
 	E2E_CHECK_EQ(ui_menu_open(), 0u);
-	E2E_CHECK(led_is(11u, 0u, 16u, 63u));
+	const auto* root = palette_rgb(ui_settings()->palette, ROLE_ROOT);
+	E2E_CHECK(led_is(11u, root[0], root[1], root[2]));
 
 	fw.tap_setup(50);
 	E2E_CHECK_EQ(ui_menu_open(), 1u);

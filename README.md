@@ -72,8 +72,9 @@ The app has 101 KB of flash and 20 KB of RAM. `make` prints the exact flash marg
   button 98 opens the Surface page for setting and previewing each half's
   palette and selecting its channel. The first six pads of rows 8 and 1 let
   you choose any palette for the second and primary zones respectively. The
-  left round buttons also work on that page. The uppermost right-side round button (89) opens the MIDI-CI
-  page and scans for peers; pad 11 rescans, and pads 21–28 show peer status.
+  left round buttons also work on that page. The uppermost right-side round
+  button (89) opens the MIDI-CI page and scans for peers. Pad 11 rescans,
+  and pads 21–28 show peer status.
   Settings are saved to flash 2 s after the last change, once no pad is
   being played.
 - **DIN.** The "MIDI Port" (UMP group 1) is bridged to the DIN MIDI ports in

@@ -10,6 +10,7 @@ extern "C" {
 #if !E2E_HAS_M1 && !E2E_HAS_M3
 #include "midici/midici.h"
 #endif
+#include "instrument/palette.h"
 #include "instrument/settings.h"
 #include "instrument/ui.h"
 #include "midici/ci_identity.h"
@@ -115,11 +116,11 @@ std::vector<uint8_t> make_pe_get_reply(uint32_t srcMuid, uint32_t dstMuid, uint8
 }
 
 bool led_is(uint8_t idx, uint8_t r, uint8_t g, uint8_t b) {
-	return e2e_leds[idx][0] == r && e2e_leds[idx][1] == g && e2e_leds[idx][2] == b;
+	return e2e::led_matches(e2e_leds[idx], r, g, b);
 }
 
 bool setup_led_is(uint8_t r, uint8_t g, uint8_t b) {
-	return e2e_setup_led[0] == r && e2e_setup_led[1] == g && e2e_setup_led[2] == b;
+	return e2e::led_matches(e2e_setup_led, r, g, b);
 }
 #endif
 
@@ -623,7 +624,8 @@ E2E_TEST(4, "T4-04", "Setup-mode pad trigger -> 3000ms window -> CiAgent (0x08) 
 	// Close Setup -> Play LEDs restored (pad 11 ROLE_ROOT); reopen -> both peers green
 	fw.tap_setup(50);
 	E2E_CHECK_EQ(ui_menu_open(), 0u);
-	E2E_CHECK(led_is(11u, 0u, 16u, 63u));
+	const auto* root = palette_rgb(ui_settings()->palette, ROLE_ROOT);
+	E2E_CHECK(led_is(11u, root[0], root[1], root[2]));
 	fw.tap_setup(50);
 	E2E_CHECK_EQ(ui_menu_open(), 1u);
 	E2E_CHECK(led_is(21u, 0u, 63u, 0u));

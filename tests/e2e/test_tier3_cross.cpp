@@ -315,7 +315,7 @@ std::vector<std::vector<uint8_t>> trigger_midici_setup_discovery(e2e::FirmwareNo
 }
 
 bool led_is(uint8_t idx, uint8_t r, uint8_t g, uint8_t b) {
-	return e2e_leds[idx][0] == r && e2e_leds[idx][1] == g && e2e_leds[idx][2] == b;
+	return e2e::led_matches(e2e_leds[idx], r, g, b);
 }
 
 bool led_off(uint8_t idx) {

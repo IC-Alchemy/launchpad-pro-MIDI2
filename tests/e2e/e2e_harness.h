@@ -10,6 +10,7 @@
 #define E2E_HAS_M3 0
 #endif
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -50,6 +51,18 @@ extern "C" {
 }
 
 namespace e2e {
+
+// Compare physical LED output with the UI's base RGB values.
+inline bool led_matches(const uint8_t* actual, uint8_t r, uint8_t g, uint8_t b) {
+	const unsigned peak = std::max({r, g, b});
+	if (!peak)
+		return !actual[0] && !actual[1] && !actual[2];
+	const unsigned target = std::min(peak + 5u, 63u);
+	auto scaled = [peak, target](unsigned channel) {
+		return (channel * target + peak / 2u) / peak;
+	};
+	return actual[0] == scaled(r) && actual[1] == scaled(g) && actual[2] == scaled(b);
+}
 
 struct TestCase {
 	int tier;

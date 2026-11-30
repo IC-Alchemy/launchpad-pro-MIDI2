@@ -28,7 +28,7 @@ extern "C" {
 #include <vector>
 
 // ============================================================================
-// Tier 1 — F0: Repo & Toolchain Baseline (T1-F0-01..05)
+// Tier 1 — F0: Repo & Toolchain Baseline (T1-F0-01..06)
 // ============================================================================
 
 E2E_TEST(1, "T1-F0-01", "Mixed C99/C++20 extern C ABI, identity/PE resources, and app_init baseline") {
@@ -78,6 +78,32 @@ E2E_TEST(1, "T1-F0-02", "Baseline scales module SCALES table, pitch mapping, and
 	E2E_CHECK_EQ(scale_pitch_role(&ctx, 55), ROLE_FIFTH);
 	E2E_CHECK_EQ(scale_pitch_role(&ctx, 49), ROLE_OUT);
 	E2E_CHECK_EQ(scale_pitch_role(&ctx, -1), ROLE_OFF);
+}
+
+E2E_TEST(1, "T1-F0-06", "LED output brightens dim colors while preserving their RGB ratios") {
+	e2e::FirmwareNode fw;
+	fw.boot(true, 0);
+	fw.poll(1);
+
+	// The Ocean root and Setup amber already have a full-scale channel.
+	E2E_CHECK_EQ(e2e_leds[11][0], 0u);
+	E2E_CHECK_EQ(e2e_leds[11][1], 19u);
+	E2E_CHECK_EQ(e2e_leds[11][2], 63u);
+	E2E_CHECK_EQ(e2e_setup_led[0], 63u);
+	E2E_CHECK_EQ(e2e_setup_led[1], 20u);
+	E2E_CHECK_EQ(e2e_setup_led[2], 0u);
+
+	// Ocean scale pads start at (0, 3, 10). A peak of 15 gives a 1.5x gain.
+	E2E_CHECK_EQ(e2e_leds[12][0], 0u);
+	E2E_CHECK_EQ(e2e_leds[12][1], 5u);
+	E2E_CHECK_EQ(e2e_leds[12][2], 15u);
+
+	// Unused pad and sounding white keep their original values.
+	for (int channel = 0; channel < 3; ++channel)
+		E2E_CHECK_EQ(e2e_leds[98][channel], 0u);
+	ui_on_sounding(60, ui_settings()->channel, 1);
+	for (int channel = 0; channel < 3; ++channel)
+		E2E_CHECK_EQ(e2e_leds[11][channel], 63u);
 }
 
 E2E_TEST(1, "T1-F0-03", "Baseline pad_velocity slot mapping, velocity16, and pressure scaling") {
@@ -309,7 +335,7 @@ E2E_TEST(1, "T1-F16-05", "Test registry uniqueness, gate macros, and Tier 1 meta
 		if (t.tier == 2 && id.rfind("T2-F0-", 0) == 0) ++t2F0;
 		if (t.tier == 2 && id.rfind("T2-F16-", 0) == 0) ++t2F16;
 	}
-	E2E_CHECK_EQ(t1F0, 5);
+	E2E_CHECK_EQ(t1F0, 6);
 	E2E_CHECK_EQ(t1F16, 5);
 	E2E_CHECK_EQ(t2F0, 5);
 	E2E_CHECK_EQ(t2F16, 5);
