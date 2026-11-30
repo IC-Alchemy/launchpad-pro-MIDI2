@@ -53,7 +53,11 @@ The app has 101 KB of flash and 20 KB of RAM. `make` prints the exact flash marg
   Protocol. Pads that share a pitch share one note.
 - **Pressure.** Poly Pressure, Channel Pressure, or off, from the raw 12-bit
   pad ADC, with hysteresis and a rate cap so a steady hold does not flood the
-  port.
+  port. A response curve sets how hard you must press to reach full pressure
+  (Options page row 6, pads 65–68): Linear (the original mapping, full at raw
+  3076), Firm (x², full at 3584), Hard (x³, full at 3840; the default) or
+  Heavy (x⁴, full at 4032). Firmer curves keep light contact low and leave
+  the top of the range for a deliberate press.
 - **Velocity modes.** Peak-window (default; highest raw reading in a 3 ms
   window), Zero-latency (the library's peak at the press event), Two-stage
   (time to rise between two thresholds; aimed at the softest playing) and
@@ -67,7 +71,8 @@ The app has 101 KB of flash and 20 KB of RAM. `make` prints the exact flash marg
   Saba and All Degrees). See "Notes in other tunings" below.
 - **Setup menu.** Tap Setup to open or close, hold it to peek. Button 95 opens
   the Scale page (root, scale, octave, layout, absolute root), button 96 opens
-  the Options page (velocity mode and curve, pressure mode and threshold, DIN
+  the Options page (velocity mode and curve, pressure mode, threshold and
+  response, DIN
   mirror, MIDI channel), button 97 opens the Tuning page (tuning and A4),
   button 98 opens the Surface page for setting and previewing each half's
   palette and selecting its channel. The first six pads of rows 8 and 1 let
@@ -126,7 +131,7 @@ Property Exchange resources, one request at a time, messages up to 320 bytes:
 | `DeviceInfo` | yes | | | Novation IDs, "Launchpad Pro MIDI 2.0", version 0.1.0.0, serial number = Product Instance ID |
 | `ChannelList` | yes | | yes | One entry per active MIDI channel. With two distinct channels, X lists "Standalone Lower" and "Standalone Upper", and Y lists "Standalone Left" and "Standalone Right". |
 | `X-ScaleSettings` | yes | full and partial | yes | `root` (0 to 11), `scale` (0 to 60), `octave` (0 to 7), `layout`, `absoluteRoot`, `tuning` (a tuning id), `a4Tenths` (A4 in tenths of a hertz, 4150 to 4660) |
-| `X-PlayOptions` | yes | full and partial | yes | `velocityMode`, `velocityCurve`, `pressureMode`, `pressureThreshold` (`low`, `med`, `high`, `instant`), `pressureSmoothing`, `dinMirror`, `channel` (1 to 16) |
+| `X-PlayOptions` | yes | full and partial | yes | `velocityMode`, `velocityCurve`, `pressureMode`, `pressureThreshold` (`low`, `med`, `high`, `instant`), `pressureSmoothing`, `pressureResponse` (`linear`, `firm`, `hard`, `heavy`), `dinMirror`, `channel` (1 to 16) |
 | `X-ScaleList` | yes | | | 61 objects with a `name` field, in `scale` order |
 | `X-TuningList` | yes | | | The 29 tunings: `id`, `name`, `degrees`, and `scales` (the scales it offers, in menu order; left out for twelve-note tunings, which offer scales 0 to 30) |
 | `X-SurfaceSettings` | yes | full and partial | yes | `palette` and `upperPalette` (`ocean`, `citrus`, `glacier`, `contrast`, `rose`, `amethyst`), `splitMode` (`off`, `x`, `y`), `upperChannel` (1 to 16). The legacy `split` boolean is also accepted. The primary half's channel is `channel` in `X-PlayOptions` |

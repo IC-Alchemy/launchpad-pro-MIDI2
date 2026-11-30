@@ -61,6 +61,12 @@ void pe_configure(uint8_t velocity_mode, uint8_t curve, uint8_t pressure_mode, u
  * filter state. */
 void pe_set_smoothing(uint8_t smoothing);
 
+/* Aftertouch response curve, PRESP_* from instrument/settings.h (default
+ * PRESP_HARD after pe_init, the settings default): how much force reaches
+ * full pressure (pad_pressure_response). Takes effect on the next pressure
+ * pass. */
+void pe_set_response(uint8_t response);
+
 /* pad: grid index 11..88. pitch -1 (or any value outside 0..127): ignored.
  * ch: 0..15. din_mirror: also send on DINMIDI. now: ms counter.
  * In VEL_TWO_STAGE both pe_press and pe_release are ignored: the engine in

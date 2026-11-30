@@ -46,6 +46,8 @@ static const char RESOURCE_LIST[] =
 	"\"enum\":[\"low\",\"med\",\"high\",\"instant\"]},"
 	"\"pressureSmoothing\":{\"title\":\"Pressure smoothing\",\"type\":\"string\","
 	"\"enum\":[\"none\",\"light\",\"medium\",\"heavy\"]},"
+	"\"pressureResponse\":{\"title\":\"Pressure response\",\"type\":\"string\","
+	"\"enum\":[\"linear\",\"firm\",\"hard\",\"heavy\"]},"
 	"\"dinMirror\":{\"title\":\"Mirror pads to DIN\",\"type\":\"boolean\"},"
 	"\"channel\":{\"title\":\"MIDI channel\",\"type\":\"integer\",\"minimum\":1,\"maximum\":16}}}},"
 	"{\"resource\":\"X-ScaleList\",\"schema\":{\"title\":\"Scale names\",\"type\":\"array\","
@@ -72,6 +74,7 @@ static const char *const CURVES[3] = {"soft", "linear", "hard"};
 static const char *const PRESSURES[3] = {"poly", "channel", "off"};
 static const char *const THRESHOLDS[THRESH_COUNT] = {"low", "med", "high", "instant"};
 static const char *const SMOOTHINGS[4] = {"none", "light", "medium", "heavy"};
+static const char *const RESPONSES[PRESP_COUNT] = {"linear", "firm", "hard", "heavy"};
 static const char *const SPLIT_MODES[SPLIT_COUNT] = {
 	[SPLIT_OFF] = "off", [SPLIT_X] = "x", [SPLIT_Y] = "y",
 };
@@ -208,6 +211,8 @@ static void render_settings(uint8_t res, const struct settings *s, struct ci_jso
 		           s->pressure_threshold < THRESH_COUNT ? THRESHOLDS[s->pressure_threshold] : "", 1);
 		member_str(o, "pressureSmoothing",
 		           s->pressure_smoothing < 4 ? SMOOTHINGS[s->pressure_smoothing] : "", 1);
+		member_str(o, "pressureResponse",
+		           s->pressure_response < PRESP_COUNT ? RESPONSES[s->pressure_response] : "", 1);
 		member_bool(o, "dinMirror", s->din_mirror);
 		member_int(o, "channel", s->channel + 1, 1);
 	}
@@ -428,6 +433,8 @@ uint16_t ci_pe_apply_set_mode(uint8_t res, const char *body, uint16_t len, struc
 				ok = set_enum(&m, THRESHOLDS, THRESH_COUNT, &t.pressure_threshold);
 			else if (ci_json_key_is(&m, "pressureSmoothing"))
 				ok = set_enum(&m, SMOOTHINGS, 4, &t.pressure_smoothing);
+			else if (ci_json_key_is(&m, "pressureResponse"))
+				ok = set_enum(&m, RESPONSES, PRESP_COUNT, &t.pressure_response);
 			else if (ci_json_key_is(&m, "dinMirror"))
 				ok = set_bool(&m, &t.din_mirror);
 			else if (ci_json_key_is(&m, "channel"))
@@ -470,7 +477,8 @@ uint8_t ci_pe_changed(const struct settings *a, const struct settings *b)
 		bits |= CI_PE_BIT(CI_PE_SCALE_SETTINGS);
 	if (a->velocity_mode != b->velocity_mode || a->velocity_curve != b->velocity_curve ||
 	    a->pressure_mode != b->pressure_mode || a->pressure_threshold != b->pressure_threshold ||
-	    a->pressure_smoothing != b->pressure_smoothing || a->din_mirror != b->din_mirror ||
+	    a->pressure_smoothing != b->pressure_smoothing ||
+	    a->pressure_response != b->pressure_response || a->din_mirror != b->din_mirror ||
 	    a->channel != b->channel)
 		bits |= CI_PE_BIT(CI_PE_PLAY_OPTIONS);
 	if (a->palette != b->palette || a->split_mode != b->split_mode ||

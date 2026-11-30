@@ -62,6 +62,20 @@ uint16_t pad_pressure_start(uint8_t threshold, uint16_t trigger10);
 /* pad_pressure12 with an explicit raw start (below PRESSURE_FULL_RAW). */
 uint16_t pad_pressure12_from(uint16_t raw12, uint16_t start);
 
+/* Full-scale raw reading for each pressure response (PRESP_* from
+ * instrument/settings.h). Linear keeps PRESSURE_FULL_RAW. */
+#define PRESSURE_FULL_FIRM  3584
+#define PRESSURE_FULL_HARD  3840
+#define PRESSURE_FULL_HEAVY 4032
+
+/* 12-bit pressure (0..4095) with a response curve: the raw reading is
+ * normalised from start to the response's full scale, then raised to the
+ * response's power (1 linear, 2 firm, 3 hard, 4 heavy), so the light end of
+ * the range rises slowly and only a firm press reaches 4095. Monotonic in
+ * raw12; 0 at or below start, 4095 at or above full scale. An unknown
+ * response is treated as linear. start must be below PRESSURE_FULL_RAW. */
+uint16_t pad_pressure_response(uint16_t raw12, uint16_t start, uint8_t response);
+
 /* Replicate 12 bits across 32 for MIDI 2.0: (p<<20)|(p<<8)|(p>>4). */
 uint32_t pad_pressure32(uint16_t p12);
 

@@ -95,6 +95,7 @@ static uint8_t g_threshold;
 /* filter coefficient 1/2^k per SMOOTH_* level */
 static const uint8_t SMOOTH_K[4] = {1, 3, 5, 6};
 static uint8_t g_smooth_k = 3;
+static uint8_t g_response = PRESP_HARD;
 
 /* Two-stage: the engine, the main loop's current ms (for its callback) and
  * the provider of pitch/channel/DIN at its Note On */
@@ -440,7 +441,8 @@ static void pressure_pass(uint32_t now)
         p->v.filt = (uint32_t)((int32_t)p->v.filt +
                                ((d + (1 << (g_smooth_k - 1))) >> g_smooth_k));
         list[n] = slot;
-        val[n] = pad_pressure12_from((uint16_t)((p->v.filt + (1u << (PE_FILT_FRAC - 1))) >> PE_FILT_FRAC), start);
+        val[n] = pad_pressure_response(
+            (uint16_t)((p->v.filt + (1u << (PE_FILT_FRAC - 1))) >> PE_FILT_FRAC), start, g_response);
         n++;
     }
     if (n == 0 || g_press_mode == PRESS_OFF)
@@ -527,6 +529,7 @@ void pe_init(const uint16_t *adc_buffer, pe_sounding_fn on_sounding)
     g_on_sounding = on_sounding;
     pe_configure(VEL_PEAK_WINDOW, CURVE_LINEAR, PRESS_POLY, THRESH_MED);
     pe_set_smoothing(SMOOTH_LIGHT);
+    pe_set_response(PRESP_HARD);
 }
 
 void pe_configure(uint8_t velocity_mode, uint8_t curve, uint8_t pressure_mode, uint8_t threshold)
@@ -544,6 +547,11 @@ void pe_configure(uint8_t velocity_mode, uint8_t curve, uint8_t pressure_mode, u
 void pe_set_smoothing(uint8_t smoothing)
 {
     g_smooth_k = SMOOTH_K[smoothing < 4 ? smoothing : SMOOTH_LIGHT];
+}
+
+void pe_set_response(uint8_t response)
+{
+    g_response = response < PRESP_COUNT ? response : PRESP_HARD;
 }
 
 void pe_set_target(pe_target_fn fn)

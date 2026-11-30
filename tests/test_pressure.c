@@ -21,6 +21,8 @@ static void setup(uint8_t pressure_mode, uint8_t midi2)
     io_stub_reset();
     pe_init(io_adc, NULL);
     pe_configure(VEL_ZERO_LATENCY, CURVE_LINEAR, pressure_mode, THRESH_MED);
+    /* these tests pin the original straight-line mapping */
+    pe_set_response(PRESP_LINEAR);
     io_midi2[USBSTANDALONE] = midi2;
 }
 
@@ -952,8 +954,55 @@ static void test_instant_pressure_from_first_contact(void)
     release(45, 31);
 }
 
+/* after pe_init the engine uses the Hard response: a reading that was full
+ * on Linear is well short of it, and pe_set_response switches curves */
+static void test_engine_response_curve(void)
+{
+    uint32_t t;
+    int i;
+
+    io_stub_reset();
+    pe_init(io_adc, NULL);
+    pe_configure(VEL_ZERO_LATENCY, CURVE_LINEAR, PRESS_POLY, THRESH_MED);
+    io_midi2[USBSTANDALONE] = 1;
+    set_raw(45, PRESSURE_FULL_RAW);
+    press(45, 64, 0, 0);
+    for (t = 1; t <= 60; t++)
+        poll(t);
+    i = last_of('P', USBSTANDALONE, 64);
+    CHECK(i >= 0);
+    CHECK_EQ(io_log[i].v,
+             pad_pressure32(pad_pressure_response(PRESSURE_FULL_RAW, PRESSURE_START_MED, PRESP_HARD)));
+    CHECK(io_log[i].v < 0x40000000u);
+
+    /* a firm press reaches full */
+    set_raw(45, PRESSURE_FULL_HARD);
+    for (t = 61; t <= 120; t++)
+        poll(t);
+    i = last_of('P', USBSTANDALONE, 64);
+    CHECK_EQ(io_log[i].v, 0xFFFFFFFFu);
+
+    /* switching to Linear: the lighter reading is full again */
+    pe_set_response(PRESP_LINEAR);
+    set_raw(45, PRESSURE_FULL_RAW);
+    for (t = 121; t <= 180; t++)
+        poll(t);
+    i = last_of('P', USBSTANDALONE, 64);
+    CHECK_EQ(io_log[i].v, 0xFFFFFFFFu);
+
+    /* Heavy at the same reading is lower still than Hard */
+    pe_set_response(PRESP_HEAVY);
+    for (t = 181; t <= 240; t++)
+        poll(t);
+    i = last_of('P', USBSTANDALONE, 64);
+    CHECK_EQ(io_log[i].v,
+             pad_pressure32(pad_pressure_response(PRESSURE_FULL_RAW, PRESSURE_START_MED, PRESP_HEAVY)));
+    release(45, 241);
+}
+
 void test_pressure_all(void)
 {
+    RUN(test_engine_response_curve);
     RUN(test_poly_pressure_follows_raw);
     RUN(test_pressure_reaches_ends);
     RUN(test_pressure_rate_cap);

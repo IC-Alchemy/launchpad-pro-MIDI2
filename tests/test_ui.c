@@ -500,6 +500,31 @@ static void test_smoothing_row_columns(void)
 	CHECK_EQ(io_n, 0);
 }
 
+/* row 6, columns 5..8: aftertouch response Linear, Firm, Hard, Heavy */
+static void test_response_row_columns(void)
+{
+	int c, k;
+
+	setup();
+	setup_tap(T0);
+	tap(96, T0 + 100);
+	CHECK_EQ(ui_settings()->pressure_response, PRESP_HARD);
+	CHECK(led_is(67, 36, 52, 63));   /* Hard selected */
+	CHECK(led_is(64, 0, 0, 0));      /* the gap after pressure mode */
+	for (c = 0; c < PRESP_COUNT; c++) {
+		tap((uint8_t)(65 + c), T0 + 110 + c);
+		CHECK_EQ(ui_settings()->pressure_response, c);
+		CHECK_EQ(ui_settings()->pressure_mode, PRESS_POLY);
+		for (k = 0; k < PRESP_COUNT; k++) {
+			if (k == c)
+				CHECK(led_is((uint8_t)(65 + k), 36, 52, 63));
+			else
+				CHECK(led_is((uint8_t)(65 + k), 3, 5, 6));
+		}
+	}
+	CHECK_EQ(io_n, 0);
+}
+
 static void test_options_section_hues(void)
 {
 	setup();
@@ -1377,6 +1402,7 @@ void test_ui_all(void)
 	RUN(test_tuned_notes_carry_their_pitch);
 	RUN(test_options_page_select);
 	RUN(test_smoothing_row_columns);
+	RUN(test_response_row_columns);
 	RUN(test_options_section_hues);
 	RUN(test_menu_reopens_on_last_page);
 	RUN(test_pad_held_across_menu_is_silent);
