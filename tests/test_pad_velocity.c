@@ -201,6 +201,79 @@ static void test_pressure32_endpoints(void)
     CHECK_EQ(pad_pressure32(2048), 0x80080080u);
 }
 
+static void test_pressure_response_linear_matches(void)
+{
+    uint16_t raw;
+
+    /* Linear is the original mapping */
+    for (raw = 0; raw < 4096; raw += 7)
+    {
+        CHECK_EQ(pad_pressure_response(raw, PRESSURE_START_MED, PRESP_LINEAR),
+                 pad_pressure12_from(raw, PRESSURE_START_MED));
+    }
+    /* unknown responses fall back to linear */
+    CHECK_EQ(pad_pressure_response(2500, PRESSURE_START_MED, 9),
+             pad_pressure12_from(2500, PRESSURE_START_MED));
+}
+
+static void test_pressure_response_ends_and_monotonic(void)
+{
+    static const uint16_t FULL[PRESP_COUNT] = {
+        PRESSURE_FULL_RAW, PRESSURE_FULL_FIRM, PRESSURE_FULL_HARD, PRESSURE_FULL_HEAVY,
+    };
+    uint8_t r;
+    uint16_t raw;
+
+    for (r = 0; r < PRESP_COUNT; r++)
+    {
+        uint16_t prev = 0;
+
+        CHECK_EQ(pad_pressure_response(PRESSURE_START_MED, PRESSURE_START_MED, r), 0);
+        CHECK_EQ(pad_pressure_response(FULL[r], PRESSURE_START_MED, r), 4095);
+        CHECK(pad_pressure_response((uint16_t)(FULL[r] - 1), PRESSURE_START_MED, r) < 4095);
+        CHECK_EQ(pad_pressure_response(4095, PRESSURE_START_MED, r), 4095);
+        for (raw = 0; raw < 4096; raw++)
+        {
+            uint16_t v = pad_pressure_response(raw, 400, r);
+
+            CHECK(v >= prev);
+            prev = v;
+        }
+    }
+}
+
+static void test_pressure_response_firmer_needs_more(void)
+{
+    uint8_t r;
+    uint16_t raw;
+
+    /* at every reading in the range, each firmer response gives less */
+    for (raw = PRESSURE_START_MED + 1; raw < PRESSURE_FULL_RAW; raw += 13)
+    {
+        for (r = 1; r < PRESP_COUNT; r++)
+        {
+            uint16_t firm = pad_pressure_response(raw, PRESSURE_START_MED, r);
+            uint16_t soft = pad_pressure_response(raw, PRESSURE_START_MED, (uint8_t)(r - 1));
+
+            /* strictly less once the softer curve is off the floor */
+            CHECK(firm <= soft);
+            CHECK(soft < 64 || firm < soft);
+        }
+    }
+    /* where Linear is already full, Hard is under a quarter and Heavy
+     * under a tenth (Medium threshold) */
+    CHECK(pad_pressure_response(PRESSURE_FULL_RAW, PRESSURE_START_MED, PRESP_FIRM) < 2048);
+    CHECK(pad_pressure_response(PRESSURE_FULL_RAW, PRESSURE_START_MED, PRESP_HARD) < 1024);
+    CHECK(pad_pressure_response(PRESSURE_FULL_RAW, PRESSURE_START_MED, PRESP_HEAVY) < 410);
+    /* halfway (2047 of 4095 before the curve): x^2, x^3, x^4 of one half */
+    CHECK_EQ(pad_pressure_response((PRESSURE_START_MED + PRESSURE_FULL_FIRM) / 2,
+                                   PRESSURE_START_MED, PRESP_FIRM), 1023);
+    CHECK_EQ(pad_pressure_response((PRESSURE_START_MED + PRESSURE_FULL_HARD) / 2,
+                                   PRESSURE_START_MED, PRESP_HARD), 511);
+    CHECK_EQ(pad_pressure_response((PRESSURE_START_MED + PRESSURE_FULL_HEAVY) / 2,
+                                   PRESSURE_START_MED, PRESP_HEAVY), 255);
+}
+
 void test_pad_velocity_all(void)
 {
     RUN(test_pad_to_adcmax_slot);
@@ -218,4 +291,7 @@ void test_pad_velocity_all(void)
     RUN(test_curve_shape);
     RUN(test_pressure12_thresholds);
     RUN(test_pressure32_endpoints);
+    RUN(test_pressure_response_linear_matches);
+    RUN(test_pressure_response_ends_and_monotonic);
+    RUN(test_pressure_response_firmer_needs_more);
 }

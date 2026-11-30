@@ -12,6 +12,7 @@ extern "C" {
 #if E2E_HAS_M2 && !E2E_HAS_M1 && !E2E_HAS_M3
 #include "midici/midici.h"
 #endif
+#include "instrument/palette.h"
 #include "instrument/settings.h"
 #include "instrument/ui.h"
 #include "midici/ci_identity.h"
@@ -136,7 +137,7 @@ bool led_off(uint8_t idx) {
 }
 
 bool led_is(uint8_t idx, uint8_t r, uint8_t g, uint8_t b) {
-	return e2e_leds[idx][0] == r && e2e_leds[idx][1] == g && e2e_leds[idx][2] == b;
+	return e2e::led_matches(e2e_leds[idx], r, g, b);
 }
 #endif  // E2E_HAS_M3
 
@@ -589,9 +590,7 @@ E2E_TEST(2, "T2-F15-03", "set_alt(0) while PAGE_MIDICI open turns Setup LED ambe
 	fw.poll(2);
 	E2E_CHECK_EQ(fw.peer_count(), 0u);
 	E2E_CHECK_EQ(ui_menu_open(), 1u);
-	E2E_CHECK_EQ(e2e_setup_led[0], 63u);
-	E2E_CHECK_EQ(e2e_setup_led[1], 20u);
-	E2E_CHECK_EQ(e2e_setup_led[2], 0u);
+	E2E_CHECK(e2e::led_matches(e2e_setup_led, 63u, 20u, 0u));
 }
 
 E2E_TEST(2, "T2-F15-04", "Play-mode pad 11 lights white when sounding and reverts to its root colour with peers active") {
@@ -609,7 +608,8 @@ E2E_TEST(2, "T2-F15-04", "Play-mode pad 11 lights white when sounding and revert
 	E2E_CHECK(led_is(11u, 63u, 63u, 63u));
 
 	ui_on_sounding(60, ch, 0);
-	E2E_CHECK(led_is(11u, 0u, 16u, 63u));
+	const auto* root = palette_rgb(ui_settings()->palette, ROLE_ROOT);
+	E2E_CHECK(led_is(11u, root[0], root[1], root[2]));
 }
 
 E2E_TEST(2, "T2-F15-05", "get_peer NULL / out-of-range guards consistent with row 2 pads 21..28 LED count") {

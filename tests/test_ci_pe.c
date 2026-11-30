@@ -218,6 +218,7 @@ static void test_pe_settings_round_trip(void)
 		s.pressure_mode = (uint8_t)((v + 1) % 3);
 		s.pressure_threshold = (uint8_t)((v + 2) % THRESH_COUNT);
 		s.pressure_smoothing = (uint8_t)((v + 3) % 4);
+		s.pressure_response = (uint8_t)((v + 1) % PRESP_COUNT);
 		s.din_mirror = (v >> 1) & 1;
 		s.channel = (uint8_t)(v % 16);
 		CHECK(settings_valid(&s));
@@ -299,6 +300,7 @@ static void test_pe_set_rules(void)
 		"{\"channel\":0}", "{\"channel\":17}", "{\"velocityMode\":\"PeakWindow\"}",
 		"{\"velocityCurve\":\"\"}", "{\"pressureMode\":true}", "{\"pressureThreshold\":\"medium\"}",
 		"{\"pressureSmoothing\":\"max\"}", "{\"dinMirror\":\"true\"}",
+		"{\"pressureResponse\":\"soft\"}", "{\"pressureResponse\":2}",
 	};
 	for (unsigned i = 0; i < sizeof BAD_PLAY / sizeof BAD_PLAY[0]; i++) {
 		CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, BAD_PLAY[i], &s), CI_PE_STATUS_BAD_REQUEST);
@@ -435,6 +437,9 @@ static void test_pe_changed(void)
 	CHECK_EQ(ci_pe_changed(&a, &b), CI_PE_BIT(CI_PE_SCALE_SETTINGS));
 	b = a;
 	b.pressure_smoothing = (uint8_t)((a.pressure_smoothing + 1) % 4);
+	CHECK_EQ(ci_pe_changed(&a, &b), CI_PE_BIT(CI_PE_PLAY_OPTIONS));
+	b = a;
+	b.pressure_response = (uint8_t)((a.pressure_response + 1) % PRESP_COUNT);
 	CHECK_EQ(ci_pe_changed(&a, &b), CI_PE_BIT(CI_PE_PLAY_OPTIONS));
 	b = a;
 	b.channel = (uint8_t)((a.channel + 1) % 16);

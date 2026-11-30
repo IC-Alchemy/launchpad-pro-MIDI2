@@ -7,7 +7,7 @@
 #include "instrument/palette.h"
 #include <string.h>
 
-#define FIELDS 19
+#define FIELDS 20
 
 static struct settings g_saved;
 static uint32_t g_touch;
@@ -33,6 +33,7 @@ void settings_defaults(struct settings *s)
 	s->split_mode = SPLIT_OFF;
 	s->upper_palette = PALETTE_CONTRAST;
 	s->upper_channel = 1;
+	s->pressure_response = PRESP_HARD;
 }
 
 uint8_t settings_scale_for(uint8_t tuning, uint8_t scale)
@@ -54,7 +55,8 @@ uint8_t settings_valid(const struct settings *s)
 	       s->velocity_curve < 3 && s->pressure_mode < 3 &&
 	       s->pressure_threshold < THRESH_COUNT && s->channel < 16 &&
 	       s->pressure_smoothing < 4 && s->palette < PALETTE_COUNT &&
-	       s->split_mode < SPLIT_COUNT && s->upper_palette < PALETTE_COUNT && s->upper_channel < 16;
+	       s->split_mode < SPLIT_COUNT && s->upper_palette < PALETTE_COUNT && s->upper_channel < 16 &&
+	       s->pressure_response < PRESP_COUNT;
 }
 
 static void to_bytes(const struct settings *s, uint8_t *b)
@@ -78,6 +80,7 @@ static void to_bytes(const struct settings *s, uint8_t *b)
 	b[16] = s->split_mode;
 	b[17] = s->upper_palette;
 	b[18] = s->upper_channel;
+	b[19] = s->pressure_response;
 }
 
 void settings_encode(const struct settings *s, uint8_t out[SETTINGS_RECORD_LEN])
@@ -89,7 +92,7 @@ void settings_encode(const struct settings *s, uint8_t out[SETTINGS_RECORD_LEN])
 	out[1] = 'P';
 	out[2] = 'M';
 	out[3] = '2';
-	out[4] = 6;
+	out[4] = 7;
 	to_bytes(s, out + 5);
 	for (i = 0; i < SETTINGS_RECORD_LEN - 1; i++)
 		sum = (uint8_t)(sum + out[i]);
@@ -104,8 +107,10 @@ uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *
 
 	if (in[0] != 'L' || in[1] != 'P' || in[2] != 'M' || in[3] != '2')
 		return 0;
-	if (in[4] >= 4 && in[4] <= 6)
+	if (in[4] == 7)
 		len = SETTINGS_RECORD_LEN;
+	else if (in[4] >= 4 && in[4] <= 6)
+		len = SETTINGS_RECORD_V6_LEN;
 	else if (in[4] == 3)
 		len = SETTINGS_RECORD_V3_LEN;
 	else if (in[4] == 2)
@@ -155,6 +160,8 @@ uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *
 		t.upper_palette = in[22];
 		t.upper_channel = in[23];
 	}
+	if (in[4] >= 7)
+		t.pressure_response = in[24];
 	if (in[4] < 6) {
 		/* Versions 1–5 stored the previous scale table's indices. */
 		static const uint8_t old_scales[] = {

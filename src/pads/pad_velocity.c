@@ -121,20 +121,50 @@ uint16_t pad_pressure12(uint16_t raw12, uint8_t threshold)
     return pad_pressure12_from(raw12, pad_pressure_start(threshold, PAD_LIB_THRESHOLD));
 }
 
-uint16_t pad_pressure12_from(uint16_t raw12, uint16_t start16)
+/* raw12 from start (0) to full (4095), a straight line; start < full */
+static uint16_t pressure_line(uint16_t raw12, uint32_t start, uint32_t full)
 {
-    uint32_t start = start16 < PRESSURE_FULL_RAW ? start16 : PRESSURE_FULL_RAW - 1;
-
     if (raw12 <= start)
     {
         return 0;
     }
-    if (raw12 >= PRESSURE_FULL_RAW)
+    if (raw12 >= full)
     {
         return 4095;
     }
-    /* (raw - start) * 4095 < 3076 * 4095, fits 32 bits */
-    return (uint16_t)(((uint32_t)(raw12 - start) * 4095u) / (PRESSURE_FULL_RAW - start));
+    /* (raw - start) * 4095 < 4096 * 4095, fits 32 bits */
+    return (uint16_t)(((uint32_t)(raw12 - start) * 4095u) / (full - start));
+}
+
+uint16_t pad_pressure12_from(uint16_t raw12, uint16_t start16)
+{
+    uint32_t start = start16 < PRESSURE_FULL_RAW ? start16 : PRESSURE_FULL_RAW - 1;
+
+    return pressure_line(raw12, start, PRESSURE_FULL_RAW);
+}
+
+uint16_t pad_pressure_response(uint16_t raw12, uint16_t start16, uint8_t response)
+{
+    static const uint16_t FULL[PRESP_COUNT] = {
+        PRESSURE_FULL_RAW, PRESSURE_FULL_FIRM, PRESSURE_FULL_HARD, PRESSURE_FULL_HEAVY,
+    };
+    uint32_t start = start16 < PRESSURE_FULL_RAW ? start16 : PRESSURE_FULL_RAW - 1;
+    uint32_t x, y;
+    uint8_t k;
+
+    if (response >= PRESP_COUNT)
+    {
+        response = PRESP_LINEAR;
+    }
+    x = pressure_line(raw12, start, FULL[response]);
+    y = x;
+    /* x^(response + 1) on 0..4095: each step y * x <= 4095^2 fits 32 bits,
+     * and 4095 maps to 4095 */
+    for (k = 0; k < response; k++)
+    {
+        y = (y * x + 2047u) / 4095u;
+    }
+    return (uint16_t)y;
 }
 
 uint32_t pad_pressure32(uint16_t p12)

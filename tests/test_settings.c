@@ -30,6 +30,7 @@ static void test_defaults_valid(void)
 	CHECK_EQ(s.pressure_smoothing, SMOOTH_LIGHT);
 	CHECK_EQ(s.tuning, 0);
 	CHECK_EQ(s.a4_tenths, 4400);
+	CHECK_EQ(s.pressure_response, PRESP_HARD);
 }
 
 static void test_record_round_trip(void)
@@ -46,9 +47,10 @@ static void test_record_round_trip(void)
 	s.din_mirror = 1; s.channel = 15; s.pressure_smoothing = SMOOTH_HEAVY;
 	s.tuning = 96; s.scale = 22; s.a4_tenths = 4321;
 	s.palette = PALETTE_CONTRAST; s.split_mode = SPLIT_Y; s.upper_palette = PALETTE_GLACIER; s.upper_channel = 9;
+	s.pressure_response = PRESP_HEAVY;
 	settings_encode(&s, rec);
-	CHECK_EQ(SETTINGS_RECORD_LEN, 25);
-	CHECK_MEM(rec, "LPM2\x06", 5);
+	CHECK_EQ(SETTINGS_RECORD_LEN, 26);
+	CHECK_MEM(rec, "LPM2\x07", 5);
 	CHECK_EQ(rec[16], SMOOTH_HEAVY);
 	CHECK_EQ(rec[17], 96);
 	CHECK_EQ(rec[18], 4321 & 0xFF);
@@ -57,6 +59,7 @@ static void test_record_round_trip(void)
 	CHECK_EQ(rec[21], SPLIT_Y);
 	CHECK_EQ(rec[22], PALETTE_GLACIER);
 	CHECK_EQ(rec[23], 9);
+	CHECK_EQ(rec[24], PRESP_HEAVY);
 	for (i = 0; i < SETTINGS_RECORD_LEN; i++) sum += rec[i];
 	CHECK_EQ(sum & 0xFF, 0);
 	settings_defaults(&d);
@@ -197,9 +200,9 @@ static void test_v4_record_migrates_surface(void)
 		rec[20] = p;
 		rec[21] = p % 2;
 		rec[22] = p;
-		for (uint8_t i = 0; i < SETTINGS_RECORD_LEN - 1; i++)
+		for (uint8_t i = 0; i < SETTINGS_RECORD_V6_LEN - 1; i++)
 			sum = (uint8_t)(sum + rec[i]);
-		rec[SETTINGS_RECORD_LEN - 1] = (uint8_t)(0u - sum);
+		rec[SETTINGS_RECORD_V6_LEN - 1] = (uint8_t)(0u - sum);
 		CHECK(settings_decode(rec, &s));
 		CHECK_EQ(s.palette, primary[p]);
 		CHECK_EQ(s.upper_palette, second[p]);
@@ -207,6 +210,53 @@ static void test_v4_record_migrates_surface(void)
 		CHECK_EQ(s.upper_channel, 9);
 		CHECK_EQ(s.root, 5);
 	}
+}
+
+static void load_bad(const uint8_t *rec);
+
+/* a version 6 record (25 bytes, no pressure response) keeps its settings
+ * and takes the Hard response; the byte after its checksum is ignored */
+static void test_v6_record_loads_hard_response(void)
+{
+	struct settings s, back;
+	uint8_t rec[SETTINGS_RECORD_LEN];
+	uint8_t sum = 0;
+	int i;
+
+	settings_defaults(&s);
+	s.root = 4;
+	s.channel = 6;
+	s.pressure_response = PRESP_LINEAR;
+	settings_encode(&s, rec);
+	rec[4] = 6;
+	for (i = 0; i < SETTINGS_RECORD_V6_LEN - 1; i++) sum = (uint8_t)(sum + rec[i]);
+	rec[SETTINGS_RECORD_V6_LEN - 1] = (uint8_t)(0u - sum);
+	rec[SETTINGS_RECORD_LEN - 1] = 0xA5;
+	settings_defaults(&back);
+	CHECK_EQ(settings_decode(rec, &back), 1);
+	CHECK_EQ(back.root, 4);
+	CHECK_EQ(back.channel, 6);
+	CHECK_EQ(back.pressure_response, PRESP_HARD);
+}
+
+static void test_pressure_response_validated(void)
+{
+	struct settings s;
+	uint8_t rec[SETTINGS_RECORD_LEN];
+
+	settings_defaults(&s);
+	s.pressure_response = PRESP_HEAVY;
+	CHECK(settings_valid(&s));
+	CHECK_EQ(PRESP_COUNT, 4);
+	s.pressure_response = PRESP_COUNT;
+	CHECK(!settings_valid(&s));
+
+	/* an out-of-range response in a v7 record is rejected */
+	settings_defaults(&s);
+	settings_encode(&s, rec);
+	rec[24] = (uint8_t)(rec[24] + 2);    /* Hard + 2: out of range */
+	rec[25] = (uint8_t)(rec[25] - 2);    /* checksum still sums to 0 */
+	load_bad(rec);
 }
 
 static void test_surface_fields_validated(void)
@@ -369,6 +419,8 @@ void test_settings_all(void)
 	RUN(test_v2_record_loads_twelve_edo);
 	RUN(test_v3_record_loads_without_split);
 	RUN(test_v4_record_migrates_surface);
+	RUN(test_v6_record_loads_hard_response);
+	RUN(test_pressure_response_validated);
 	RUN(test_surface_fields_validated);
 	RUN(test_tuning_fields_validated);
 	RUN(test_blank_flash_loads_defaults);

@@ -8,6 +8,86 @@ Firmware that turns the original 2015 Novation Launchpad Pro into a USB MIDI 2.0
 
 It targets Windows MIDI Services. On hosts without MIDI 2.0 it shows up as a plain two-port USB MIDI 1.0 device. [Alembic](https://github.com/IC-Alchemy/Alembic_MIDI2_Synth) is a synth that exercises every feature.
 
+| Stage | What | Status |
+|---|---|---|
+| 1 | USB MIDI 2.0 transport: new descriptors (alt 0 MIDI 1.0, alt 1 UMP), Group Terminal Blocks, UMP stream discovery, DIN bridge | **Done, tested on hardware.** Results in `docs/checkpoint-1-results.md`. Three checks (5b, 6a, 6c) were deferred to stage 4. |
+| 2 | Scale instrument: scale engine, five layouts, 25 scales, velocity modes and curves, poly/channel pressure from the raw ADC, Setup menu, settings saved to flash | **Done and host-tested. Hardware checkpoint pending.** Procedure in `docs/checkpoint-2-instrument.md`. |
+| 2b | Two-stage velocity (a fourth velocity mode) and a lower library press threshold | **Done and host-tested.** The thresholds are first guesses, to be tuned from the player's MIDI logs. |
+| 2c | Intonation: Pico2Seq's 29 tunings (equal, just, historical temperaments, Indian, xenharmonic), 56 scales, Tuning page, A4 reference, MIDI 2.0 pitch attribute on notes | **Done and host-tested.** Hardware check pending (section 18 of `docs/checkpoint-2-instrument.md`). |
+| 2d | Six colour palettes, three paired presets, and a split surface with a palette and MIDI channel for each half. Individual palettes and split settings are available through Property Exchange | **Done and host-tested.** Hardware check pending (section 19 of `docs/checkpoint-2-instrument.md`). |
+| 3 | MIDI-CI with Property Exchange (DAW/editor discovery, edit settings from the PC) | **Discovery, Endpoint Inquiry and Property Exchange (Get, Set, Subscribe) implemented and host-tested.** Hardware check with MIDI2Sound pending. |
+| 4 | Final hardware pass, including MIDI-CI and the deferred stage 1 checks | Not started. |
+
+The app has 101 KB of flash and 20 KB of RAM. `make` prints the exact flash margin.
+
+## What the firmware does now
+
+- **Play page.** The 8×8 grid is a scale keyboard. Default: C major, octave 4,
+  layout "In-key 4ths", bottom-left pad = note 60. Buttons 91/92 change the
+  octave, 93/94 change the root.
+- **Left round buttons.** From the top, 80 selects X, 70 selects Y, and 60
+  turns the split off. Buttons 50, 40, 30, and 20 select Ocean (blue), Citrus
+  (gold), Glacier (teal), and Contrast (vermilion) for the primary zone.
+  The selected mode and palette are brighter. In either split mode, the
+  bottom-left round button (10) cycles both halves through Ocean / Contrast
+  (blue / vermilion), Glacier / Rose (teal / rose), and Citrus / Amethyst
+  (gold / violet).
+- **Palettes.** Ocean is the default. Each palette uses one hue family for all
+  lit note roles, including out-of-scale notes. The fifth is brightest, then
+  the root, third, other scale notes, and out-of-scale notes. A sounding pad
+  is white. Palette tables are in flash and use no RAM.
+- **Split.** X divides the grid between rows 4 and 5. Y divides it between
+  columns 4 and 5. The primary palette and MIDI channel apply to the whole
+  grid with Off selected, the lower half with X, or the left half with Y.
+  The other half uses its own palette and channel (Contrast on channel 2 by
+  default). Each pad keeps its pitch mapping. Changing the split releases
+  held notes. A pitch sounding in two halves on different channels sends one
+  note per channel. Channel pressure is sent per channel.
+- **Notes.** Pads send Note On/Off on the "Standalone Port" (UMP group 0) with
+  16-bit velocity in the MIDI 2.0 Protocol and 7-bit velocity in the MIDI 1.0
+  Protocol. Pads that share a pitch share one note.
+- **Pressure.** Poly Pressure, Channel Pressure, or off, from the raw 12-bit
+  pad ADC, with hysteresis and a rate cap so a steady hold does not flood the
+  port. A response curve sets how hard you must press to reach full pressure
+  (Options page row 6, pads 65–68): Linear (the original mapping, full at raw
+  3076), Firm (x², full at 3584), Hard (x³, full at 3840; the default) or
+  Heavy (x⁴, full at 4032). Firmer curves keep light contact low and leave
+  the top of the range for a deliberate press.
+- **Velocity modes.** Peak-window (default; highest raw reading in a 3 ms
+  window), Zero-latency (the library's peak at the press event), Two-stage
+  (time to rise between two thresholds; aimed at the softest playing) and
+  Fixed. Each has a Soft, Linear or Hard curve.
+- **Intonation.** 29 tunings from the Pico2Seq library: 12-EDO and 11 other
+  equal divisions (24, 19, 31, 22, 17, 15, 10, 7, 5, 41, 53), 6 just tunings,
+  4 historical temperaments, 3 Indian tunings, Bohlen-Pierce and the three
+  Carlos scales, plus an A4 reference from 415.0 to 466.0 Hz. Each tuning
+  offers its own scales: the twelve-note tunings offer the 31 classic scales,
+  the others their own sets (for example 24-EDO offers Rast, Bayati, Hijaz,
+  Saba and All Degrees). See "Notes in other tunings" below.
+- **Setup menu.** Tap Setup to open or close, hold it to peek. Button 95 opens
+  the Scale page (root, scale, octave, layout, absolute root), button 96 opens
+  the Options page (velocity mode and curve, pressure mode, threshold and
+  response, DIN
+  mirror, MIDI channel), button 97 opens the Tuning page (tuning and A4),
+  button 98 opens the Surface page for setting and previewing each half's
+  palette and selecting its channel. The first six pads of rows 8 and 1 let
+  you choose any palette for the second and primary zones respectively. The
+  left round buttons also work on that page. The uppermost right-side round
+  button (89) opens the MIDI-CI page and scans for peers. Pad 11 rescans,
+  and pads 21–28 show peer status.
+  Settings are saved to flash 2 s after the last change, once no pad is
+  being played.
+- **DIN.** The "MIDI Port" (UMP group 1) is bridged to the DIN MIDI ports in
+  both directions. With DIN mirror on, pad notes and pressure also go to DIN
+  Out as MIDI 1.0.
+- **Setup LED.** Green = MIDI 2.0 Protocol active. Amber = anything else
+  (MIDI 1.0 Protocol, or USB alternate setting 0).
+- **USB identity.** VID `0x1235`, PID `0x4051` + (bootloader device ID − 1),
+  product "Launchpad Pro MIDI 2.0" (the bootloader may add a suffix such as
+  " 16"). UMP endpoint name "Launchpad Pro MIDI 2.0" with two Function Blocks,
+  "Standalone Port" and "MIDI Port".
+
+### Notes in other tunings
 Built on Novation's [open Launchpad Pro firmware](https://github.com/dvhdr/launchpad-pro) (BSD, see `LICENSE`). This is an independent project, not made or endorsed by Novation.
 
 **Quick start:** download the latest `.syx` from [Releases](https://github.com/IC-Alchemy/launchpad-pro-MIDI2/releases) and follow [Flash](#flash). You only need to [build](#build) if you want to change the code.
@@ -25,6 +105,16 @@ The USB MIDI 2.0 transport is tested on hardware ([results](docs/checkpoint-1-re
 | 3 | MIDI-CI and Property Exchange | pending |
 | 4 | Final hardware pass | not started |
 
+| Resource | Get | Set | Subscribe | What it holds |
+|---|---|---|---|---|
+| `ResourceList` | yes | | | The resources below, with JSON schemas for the two settings resources |
+| `DeviceInfo` | yes | | | Novation IDs, "Launchpad Pro MIDI 2.0", version 0.1.0.0, serial number = Product Instance ID |
+| `ChannelList` | yes | | yes | One entry per active MIDI channel. With two distinct channels, X lists "Standalone Lower" and "Standalone Upper", and Y lists "Standalone Left" and "Standalone Right". |
+| `X-ScaleSettings` | yes | full and partial | yes | `root` (0 to 11), `scale` (0 to 60), `octave` (0 to 7), `layout`, `absoluteRoot`, `tuning` (a tuning id), `a4Tenths` (A4 in tenths of a hertz, 4150 to 4660) |
+| `X-PlayOptions` | yes | full and partial | yes | `velocityMode`, `velocityCurve`, `pressureMode`, `pressureThreshold` (`low`, `med`, `high`, `instant`), `pressureSmoothing`, `pressureResponse` (`linear`, `firm`, `hard`, `heavy`), `dinMirror`, `channel` (1 to 16) |
+| `X-ScaleList` | yes | | | 61 objects with a `name` field, in `scale` order |
+| `X-TuningList` | yes | | | The 29 tunings: `id`, `name`, `degrees`, and `scales` (the scales it offers, in menu order; left out for twelve-note tunings, which offer scales 0 to 30) |
+| `X-SurfaceSettings` | yes | full and partial | yes | `palette` and `upperPalette` (`ocean`, `citrus`, `glacier`, `contrast`, `rose`, `amethyst`), `splitMode` (`off`, `x`, `y`), `upperChannel` (1 to 16). The legacy `split` boolean is also accepted. The primary half's channel is `channel` in `X-PlayOptions` |
 ## Playing it
 
 The grid is a scale keyboard. It starts in C major, "In-key 4ths" layout, with the bottom-left pad on note 60. Buttons 91 and 92 move the octave, 93 and 94 the root.

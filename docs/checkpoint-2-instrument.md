@@ -38,40 +38,29 @@ repository.
 
 Play page (the menu is closed):
 
-- Select the primary palette with a left round button. The Surface page
-  (button 98) also lets you set and preview both palettes.
-  Every palette gives each role its own colour (red, green, blue on the 0 to
-  63 LED scale); the default, Ocean:
-  - root note: blue (0, 16, 63), the palette's own hue, used by no other role;
-  - the 5th step of the scale, counting the root as the 1st (G in C major; Bb
-    in C Minor Pentatonic): azure (0, 40, 58), a neighbour of the root's hue
-    and as bright, so root and fifth read as a pair and stand out from the rest;
-  - the 3rd step (E in C major; F in C Minor Pentatonic): dim amber (13, 6, 0),
-    a contrasting hue, kept dim;
-  - every other note of the scale: faint blue (0, 4, 15);
-  - notes outside the scale: faint grey (2, 2, 2) in every palette, only in
-    the chromatic layouts;
-  - a pad whose note would be above 127: unlit, and it plays nothing;
-  - a sounding pad: white (63, 63, 63) in every palette.
+- Left buttons 50, 40, 30 and 20 select the first four primary palettes. The
+  buttons use the root colour, with the active palette brightest. The
+  Surface page (button 98) lets you select and preview all six palettes.
+  With X or Y split active, left button 10 cycles Ocean / Contrast,
+  Glacier / Rose, and Citrus / Amethyst. With a custom selection, the first
+  press selects Ocean / Contrast.
 
-  The four palettes, in the order of left buttons 50, 40, 30 and 20.
-  The buttons use the root colour, with the active palette brightest.
+  | Palette | Hue family | Root | Fifth | Third | Scale | Out of scale |
+  |---|---|---|---|---|---|---|
+  | Ocean | Blue | (0, 19, 63) | (0, 37, 63) | (1, 8, 24) | (0, 3, 10) | (0, 1, 4) |
+  | Citrus | Gold | (29, 28, 0) | (58, 63, 0) | (18, 17, 0) | (7, 7, 0) | (3, 3, 0) |
+  | Glacier | Teal | (0, 29, 23) | (0, 56, 55) | (0, 17, 12) | (0, 8, 6) | (0, 3, 2) |
+  | Contrast | Vermilion | (63, 10, 0) | (63, 28, 0) | (27, 5, 0) | (13, 2, 0) | (6, 1, 0) |
+  | Rose | Rose | (63, 0, 24) | (63, 13, 28) | (32, 0, 14) | (13, 0, 6) | (5, 0, 2) |
+  | Amethyst | Violet | (24, 2, 63) | (44, 8, 63) | (15, 1, 30) | (6, 0, 17) | (2, 0, 6) |
 
-  | Palette | Root | Fifth | Third | Scale |
-  |---|---|---|---|---|
-  | Ocean | blue (0, 16, 63) | azure (0, 40, 58) | amber (13, 6, 0) | (0, 4, 15) |
-  | Citrus | gold (63, 34, 0) | yellow (63, 56, 0) | blue (0, 7, 26) | (6, 4, 0) |
-  | Glacier | cyan (0, 52, 63) | aquamarine (0, 63, 34) | rose (29, 0, 14) | (0, 5, 5) |
-  | Contrast | vermilion (63, 16, 0) | amber (63, 40, 0) | sky blue (2, 8, 21) | (10, 3, 0) |
-
-  The same rules hold in each, so a colour means the same thing whatever the
-  palette: lightness first, hue second (so the roles still read with colour
-  blindness or in bright light). Treating the LED values as linear light, the
-  CIE lightness L* is about 21 for out-of-scale, 30 for scale notes, 37 to 42
-  for the third, and 52 to 94 for the root and fifth, at least 12 above the
-  third. Contrast keeps to the orange/blue axis (Okabe-Ito), which stays apart
-  under every common colour blindness. Chromatic and All Degrees have no third
-  or fifth: only the root stands out.
+  The table gives base RGB values on a 0 to 63 scale. For lit LEDs the
+  firmware raises the brightest channel by up to five driver steps and
+  scales the other channels by the same factor. Hue identifies the palette
+  and lightness orders the roles. The fifth and root form the bright pair,
+  followed by the third, the other scale notes, and the out-of-scale notes.
+  Chromatic and All Degrees have no third or fifth cue. A pad whose note
+  would exceed 127 stays dark and silent. Sounding pads are white.
 - Buttons 91 and 92 are octave up and down, 93 and 94 are root down and up
   (one semitone, wrapping B to C). They are dim white. Octave is 0 to 7. Held
   notes keep their pitch when you change these.
@@ -100,14 +89,14 @@ primary half's below. The left round buttons work here and on the play page.
 
 | Row | Pads | What | Colour |
 |---|---|---|---|
-| 8 | 81 to 84 | Second palette: Ocean, Citrus, Glacier, Contrast | root colour, brightest when selected |
+| 8 | 81 to 86 | Second palette (Ocean, Citrus, Glacier, Contrast, Rose, Amethyst) | root colour, brightest when selected |
 | 7 | 71 to 78 | Upper channel 1 to 8 | soft green |
 | 6 | 61 to 68 | Upper channel 9 to 16 | soft green |
 | 5 | 51 to 57 | Preview of the upper palette: a major scale from the root (root, 2, 3rd, 4, 5th, 6, 7) | the palette |
 | 4 | 41 to 47 | Preview of the lower palette | the palette |
 | 3 | 31 to 38 | Lower channel 1 to 8 (the Options page's MIDI channel) | soft green |
 | 2 | 21 to 28 | Lower channel 9 to 16 | soft green |
-| 1 | 11 to 14 | Primary palette, same order as row 8 | as row 8 |
+| 1 | 11 to 16 | Primary palette, same order as row 8 | as row 8 |
 
 Use left button 80 for an X split between rows 4 and 5, button 70 for a
 Y split between columns 4 and 5, and button 60 for the full grid. The second
@@ -259,10 +248,10 @@ Result: flashed OK? (yes/no), notes.
 ## 2. Default grid colours
 
 After the reboot, with the monitor running: look at the grid. Expected: C
-major in the Ocean palette, the C pads blue, the G pads azure, the E pads dim
-amber, the other pads (D, F, A, B) faint blue; in this layout every pad is in
-scale. (A unit with settings from an older image keeps them and starts in
-Ocean with split off.) Press pad 11: expected Note On for note 60 (C3 in the numbering where
+major in the Ocean palette. The C pads are blue, the G pads brighter azure,
+the E pads dim blue, and the other pads (D, F, A, B) faint blue. Every pad is
+in scale in this layout. A unit with saved settings restores its selection.
+Press pad 11 for note 60 (C3 in the numbering where
 60 is C3; the monitor may call it C4 or C3), white pad while held, Note Off on
 release. Check the top-right pad is higher in pitch than the bottom-left.
 
@@ -461,24 +450,24 @@ Protocol (green Setup LED).
 
 ## 19. Palettes and split
 
-1. **Every palette.** On the play page, press left buttons 50, 40, 30 and 20
-   in turn. The chosen button should brighten in its palette's root colour.
-   For each palette, the roots, fifths, thirds and other scale notes should be
-   four clearly different colours. Root and fifth are the bright pair and
-   differ in hue, the third is dim and in a contrasting hue, and the scale
-   notes are faint. Note any palette where the root and fifth look the same
-   from playing distance, where the third looks like a scale note, or where
-   something looks white.
+1. **Every palette.** Select each of the six palettes using the first six
+   pads on row 1 of the Surface page. On the play page, the fifth and root
+   should be the bright pair, the third dimmer, and the other scale notes
+   faint. Check that the roles are distinguishable from playing distance.
+   Press left buttons 50, 40, 30 and 20 to check the primary shortcuts.
 2. **Out of scale.** Choose the Chromatic 4ths layout (Scale page pad 87).
-   Expected in each palette: out-of-scale pads a faint grey, visibly dimmer
-   than the scale notes and not tinted.
+   Out-of-scale pads should carry the same hue family as their half and be
+   visibly dimmer than the in-scale pads.
 3. **Previews.** On the Surface page, rows 5 and 4 show the upper and lower
    palettes as root, 2, 3rd, 4, 5th, 6, 7. Expected: they match the play page.
 4. **Split modes.** With Ocean selected and the second palette set to
    Contrast, press left button 80. Expect Ocean below and Contrast above.
-   Press 70. Expect Ocean left and Contrast right. Press 60. Expect Ocean
-   throughout. The selected mode button is bright amber. Select X again for
-   the next check.
+   Press 70. Expect Ocean left and Contrast right. In both orientations,
+   press the bottom-left round button (10) to cycle teal / rose, gold /
+   violet, and blue / vermilion. Check the seam at playing distance, including
+   in a chromatic layout. Press 60. Expect the primary palette throughout.
+   The selected mode button is bright amber. Restore the default play layout
+   and select X again for the next check.
 5. **Two channels.** Play pad 44 and then pad 51 (both note 81). Expected: a
    Note On on channel 1, then a second one on channel 2. Only the pressed pads
    light white. Release them: a Note Off on each channel.
@@ -499,10 +488,10 @@ Protocol (green Setup LED).
 
 | # | Check | Expected | Result | Notes |
 |---|---|---|---|---|
-| 19.1 | Four palettes | Root, fifth, third and scale apart in each; nothing white | | |
-| 19.2 | Out of scale | Faint grey, dimmer than scale notes | | |
+| 19.1 | Six palettes | Root, fifth, third and scale distinguishable in each | | |
+| 19.2 | Out of scale | Faint zone colour, dimmer than scale notes | | |
 | 19.3 | Previews | Match the play page | | |
-| 19.4 | X, Y and Off | Horizontal seam, vertical seam, full grid | | |
+| 19.4 | X, Y and Off | Clear seam in all three pairs when split, primary palette across the full grid when off | | |
 | 19.5 | Same pitch, two channels | Two notes, own LEDs | | |
 | 19.6 | Upper channel, channel pressure | Per half; 0 per channel on release | | |
 | 19.7 | One channel | Shared note | | |

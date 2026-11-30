@@ -39,6 +39,22 @@ uint8_t io_port_is_midi2(uint8_t port)
 
 void io_led(uint8_t type, uint8_t index, uint8_t r, uint8_t g, uint8_t b)
 {
+	/* Round +20 on the 0..255 scale to the nearest driver step. */
+	const unsigned lift = (20u * MAXLED + 255u / 2u) / 255u;
+	unsigned peak = r > g ? r : g;
+
+	if (b > peak)
+		peak = b;
+	if (peak && peak < MAXLED) {
+		unsigned target = peak + lift;
+
+		if (target > MAXLED)
+			target = MAXLED;
+		/* Scale all channels together and round each to the nearest step. */
+		r = (uint8_t)((r * target + peak / 2u) / peak);
+		g = (uint8_t)((g * target + peak / 2u) / peak);
+		b = (uint8_t)((b * target + peak / 2u) / peak);
+	}
 	hal_plot_led(type, index, r, g, b);
 }
 

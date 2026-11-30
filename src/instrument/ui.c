@@ -178,6 +178,7 @@ static void configure(void)
 	pe_configure(g_s.velocity_mode, g_s.velocity_curve, g_s.pressure_mode,
 	             g_s.pressure_threshold);
 	pe_set_smoothing(g_s.pressure_smoothing);
+	pe_set_response(g_s.pressure_response);
 }
 
 /* 1 if grid pad i is an item on the current menu page */
@@ -260,6 +261,11 @@ static uint8_t menu_item(uint8_t i, struct item *it)
 			it->field = rows[r - 5];
 			it->value = c;
 			it->kind = r == 7 ? K_VELOCITY : K_AFTERTOUCH;
+		} else if (r == 6 && c >= 4) {
+			/* pads 65..68: Linear, Firm, Hard, Heavy */
+			it->field = &g_s.pressure_response;
+			it->value = (uint8_t)(c - 4);
+			it->kind = K_AFTERTOUCH;
 		} else if (r == 3 && c < 4) {
 			it->field = &g_s.pressure_smoothing;
 			it->value = c;

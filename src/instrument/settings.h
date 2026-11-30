@@ -15,6 +15,12 @@ enum { THRESH_LOW, THRESH_MED, THRESH_HIGH, THRESH_INSTANT };
 /* aftertouch low-pass: one pole per held pad at 1 kHz, coefficient 1/2^k with
  * k = 1, 3, 5, 6 (settle to ~2% in about 6, 30, 125, 250 ms) */
 enum { SMOOTH_NONE, SMOOTH_LIGHT, SMOOTH_MEDIUM, SMOOTH_HEAVY };
+/* aftertouch response: how much force reaches full pressure. Linear is the
+ * original mapping (full at raw 3076, a straight line); the others move full
+ * scale up the sensor's range and bend the curve so light contact stays low:
+ * Firm x^2 to 3584, Hard x^3 to 3840, Heavy x^4 to 4032 (pad_velocity.h) */
+enum { PRESP_LINEAR, PRESP_FIRM, PRESP_HARD, PRESP_HEAVY };
+#define PRESP_COUNT 4
 
 /* The X seam runs horizontally and the Y seam vertically. */
 enum { SPLIT_OFF, SPLIT_X, SPLIT_Y, SPLIT_COUNT };
@@ -28,14 +34,17 @@ struct settings {
 	/* With a split, the top (X) or right (Y) half uses upper_palette
 	 * and upper_channel. The rest uses palette and channel. */
 	uint8_t palette, split_mode, upper_palette, upper_channel;
+	uint8_t pressure_response; /* PRESP_* */
 };
 
 /* Record: 'LPM2', version, 12 one-byte fields, tuning, A4 (low byte first),
- * palette, split mode, upper palette, upper channel, checksum. Version 4
- * used the same length with a boolean split and eight palette IDs. Version 3 (21
+ * palette, split mode, upper palette, upper channel, pressure response,
+ * checksum. Versions 5 and 6 (25 bytes) had no pressure response; version 4
+ * also had a boolean split and eight palette IDs. Version 3 (21
  * bytes) had no surface fields, version 2 (18 bytes) no tuning or A4 either,
  * version 1 (17 bytes) no smoothing either; settings_load accepts them all. */
-#define SETTINGS_RECORD_LEN 25
+#define SETTINGS_RECORD_LEN 26
+#define SETTINGS_RECORD_V6_LEN 25
 #define SETTINGS_RECORD_V3_LEN 21
 #define SETTINGS_RECORD_V2_LEN 18
 #define SETTINGS_RECORD_V1_LEN 17
@@ -48,7 +57,8 @@ uint8_t settings_scale_for(uint8_t tuning, uint8_t scale);
 uint8_t settings_valid(const struct settings *s);
 void settings_encode(const struct settings *s, uint8_t out[SETTINGS_RECORD_LEN]);
 /* 1 ok; 0 leaves *s untouched. Older records decode with the defaults for
- * the fields they lack (12-EDO at 440 Hz, light smoothing, Ocean, no split);
+ * the fields they lack (12-EDO at 440 Hz, light smoothing, Ocean, no split,
+ * Hard pressure response);
  * the bytes past their length are ignored. */
 uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *s);
 /* flash offset 0; defaults on failure; remembers the result as "saved" */
