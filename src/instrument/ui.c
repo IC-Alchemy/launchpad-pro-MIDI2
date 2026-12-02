@@ -5,6 +5,8 @@
 #include "instrument/io.h"
 #include "instrument/palette.h"
 #include "midici/initiator.h"
+#include "midici/midici.h"
+#include "pads/hit_log.h"
 #include "pads/pad_engine.h"
 #include "scales/scales.h"
 #include "scales/tuning.h"
@@ -609,11 +611,29 @@ static uint8_t note_pitch(uint8_t note, uint16_t *pitch79)
 	return 1;
 }
 
+/* the pad engine's calibration hook: while velocityLog is on, one SysEx7
+ * record per hit to the host on the Standalone group (pads/hit_log.h). The
+ * sequence number moves on even when the CI queue is full, so a dropped
+ * record shows as a gap. */
+static uint8_t g_hit_seq;
+
+static void pad_hit(const struct hit_record *r)
+{
+	uint8_t msg[HIT_LOG_LEN];
+
+	if (!g_s.velocity_log)
+		return;
+	hit_log_encode(r, g_hit_seq, msg);
+	g_hit_seq = (uint8_t)((g_hit_seq + 1) & 0x7F);
+	(void)midici_send_sysex(0, msg, HIT_LOG_LEN);
+}
+
 void ui_init(uint32_t now)
 {
 	pe_set_target(pad_target);
 	pe_set_pitch(note_pitch);
 	pe_set_zone(pad_zone);
+	pe_set_hit(pad_hit);
 	settings_load(&g_s);
 	configure();
 	memset(g_sounding, 0, sizeof g_sounding);

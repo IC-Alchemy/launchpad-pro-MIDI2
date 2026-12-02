@@ -91,7 +91,8 @@ uint8_t settings_valid(const struct settings *s)
 	       s->pressure_response < PRESP_COUNT &&
 	       s->upper_velocity_mode < 4 && s->upper_velocity_curve < 3 &&
 	       s->upper_pressure_mode < 3 && s->upper_pressure_threshold < THRESH_COUNT &&
-	       s->upper_pressure_smoothing < 4 && s->upper_pressure_response < PRESP_COUNT;
+	       s->upper_pressure_smoothing < 4 && s->upper_pressure_response < PRESP_COUNT &&
+	       s->velocity_log <= 1;
 }
 
 static void to_bytes(const struct settings *s, uint8_t *b)

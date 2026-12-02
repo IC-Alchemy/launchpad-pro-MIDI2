@@ -40,6 +40,9 @@ struct settings {
 	 * surface is split; with no split the whole grid uses the fields above. */
 	uint8_t upper_velocity_mode, upper_velocity_curve, upper_pressure_mode,
 	        upper_pressure_threshold, upper_pressure_smoothing, upper_pressure_response;
+	/* Velocity calibration log (pads/hit_log.h), 0 or 1. Not in the record:
+	 * off at every power-up and never saved. */
+	uint8_t velocity_log;
 };
 
 /* Record: 'LPM2', version, 12 one-byte fields, tuning, A4 (low byte first),

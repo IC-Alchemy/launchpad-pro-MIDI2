@@ -88,6 +88,14 @@ u8 midi2_ump_negotiated(void)
 	return 0;
 }
 
+int midici_send_sysex(uint8_t group, const uint8_t *data, uint16_t len)
+{
+	(void)group;
+	(void)data;
+	(void)len;
+	return 0;
+}
+
 void midici_tick(uint32_t now_ms)
 {
 	(void)now_ms;

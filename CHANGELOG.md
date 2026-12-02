@@ -14,6 +14,14 @@ with 0, any release may change settings or MIDI behaviour.
   rows edit. Over MIDI-CI, `X-PlayOptions` gains `upperVelocityMode`,
   `upperVelocityCurve`, `upperPressureMode`, `upperPressureThreshold`,
   `upperPressureSmoothing` and `upperPressureResponse`.
+- A velocity calibration log: with the new `X-PlayOptions` member
+  `velocityLog` on, every pad hit sends a 12-byte SysEx7 record (ID `7D 56`)
+  alongside its Note On, with the pad, side, velocity mode and curve, the raw
+  reading the velocity came from (peak, or the Two-stage rise time) and the
+  16-bit velocity (`src/pads/hit_log.h`). A host that records its MIDI input,
+  such as Alembic's Monitor page, can refit the velocity mapping from real
+  playing; `tools/velocity_log.py` decodes the records from an Alembic
+  log file. Off at every power-up and never saved.
 
 ### Changed
 - The saved settings record is version 8 (32 bytes). A version 7 record loads

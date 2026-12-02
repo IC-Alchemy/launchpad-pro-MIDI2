@@ -2,6 +2,7 @@
 /* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "pads/pad_engine.h"
 #include "pads/pad_velocity.h"
+#include "pads/hit_log.h"
 #include "pads/twostage.h"
 #include "platform/pads.h"
 #include "instrument/io.h"
@@ -115,10 +116,30 @@ static ts_engine g_ts;
 static uint32_t g_now;
 static pe_target_fn g_target;
 static pe_pitch_fn g_pitch;
+static pe_hit_fn g_hit;
 
 static uint8_t slot_to_pad(uint8_t slot)
 {
     return (uint8_t)((8 - slot / 8) * 10 + 1 + slot % 8);
+}
+
+/* the calibration hook, if any: one record per hit */
+static void report_hit(const struct pe_pad *p, uint8_t pad, uint16_t reading, uint32_t dt_q8, uint16_t vel)
+{
+    struct hit_record r;
+
+    if (g_hit == NULL)
+    {
+        return;
+    }
+    r.pad = pad;
+    r.zone = p->prof;
+    r.velocity_mode = g_prof[p->prof].vel_mode;
+    r.curve = g_prof[p->prof].curve;
+    r.raw = reading;
+    r.dt_q8 = dt_q8;
+    r.velocity = vel;
+    g_hit(&r);
 }
 
 /* the profile a grid pad plays by now */
@@ -265,7 +286,10 @@ static void sound_v(struct pe_pad *p, uint16_t vel, uint32_t now)
 /* capture (or zero-latency press) finished: velocity from the peak */
 static void sound(struct pe_pad *p, uint32_t now, uint8_t wide)
 {
-    sound_v(p, velocity(p, wide), now);
+    uint16_t vel = velocity(p, wide);
+
+    report_hit(p, slot_to_pad((uint8_t)(p - g_pad)), p->v.peak, 0, vel);
+    sound_v(p, vel, now);
 }
 
 /* a held pad stops sounding its note */
@@ -380,7 +404,9 @@ static void ts_note(void *ctx, u8 adc_ch, u8 on, u16 vel)
         p->din = din ? 1 : 0;
         p->prof = prof;
         p->v.peak = 0;
-        sound_v(p, pad_curve(vel, g_prof[prof].curve), g_now);
+        vel = pad_curve(vel, g_prof[prof].curve);
+        report_hit(p, pad, raw(slot), g_ts.last_dt_q8, vel);
+        sound_v(p, vel, g_now);
     }
 }
 
@@ -587,6 +613,7 @@ void pe_init(const uint16_t *adc_buffer, pe_sounding_fn on_sounding)
     g_target = NULL;
     g_pitch = NULL;
     g_zone = NULL;
+    g_hit = NULL;
     memset(g_prof, 0, sizeof g_prof);
     ts_init(&g_ts);
     g_adc = adc_buffer;
@@ -663,6 +690,11 @@ void pe_set_profile(uint8_t profile, const struct pe_profile *p)
     configure_one(f, p->velocity_mode, p->curve, p->pressure_mode, p->threshold);
     f->smooth_k = smooth_k(p->smoothing);
     f->response = response_of(p->response);
+}
+
+void pe_set_hit(pe_hit_fn fn)
+{
+    g_hit = fn;
 }
 
 void pe_set_zone(pe_zone_fn fn)

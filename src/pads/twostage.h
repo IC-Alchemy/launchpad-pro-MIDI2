@@ -35,6 +35,7 @@ typedef struct {
 	ts_pad pad[64];   /* ADC channel order */
 	u32 last_ms;      /* ms counter of the previous processed frame */
 	u8 primed;        /* 0 until first frame stored */
+	u32 last_dt_q8;   /* T1..T2 time of the latest Note On, Q8 ms (read in the callback) */
 } ts_engine;
 
 /* on = 1: Note On with velocity; on = 0: Note Off (velocity 0) */
