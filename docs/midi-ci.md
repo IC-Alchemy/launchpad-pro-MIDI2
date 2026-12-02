@@ -21,12 +21,12 @@ Property Exchange handles one request at a time, with messages up to 320 bytes:
 | `DeviceInfo` | yes | | | Novation IDs, "Launchpad Pro MIDI 2.0", version 0.1.0.0, serial number = Product Instance ID |
 | `ChannelList` | yes | | yes | One entry per active MIDI channel. With two distinct channels, X lists "Standalone Lower" and "Standalone Upper", Y lists "Standalone Left" and "Standalone Right" |
 | `X-ScaleSettings` | yes | full and partial | yes | `root` (0 to 11), `scale` (0 to 55), `octave` (0 to 7), `layout`, `absoluteRoot`, `tuning`, `a4Tenths` (4150 to 4660) |
-| `X-PlayOptions` | yes | full and partial | yes | `velocityMode`, `velocityCurve`, `pressureMode`, `pressureThreshold` (`low`, `med`, `high`, `instant`), `pressureSmoothing`, `dinMirror`, `channel` (1 to 16) |
+| `X-PlayOptions` | yes | full and partial | yes | `velocityMode`, `velocityCurve`, `pressureMode`, `pressureThreshold` (`low`, `med`, `high`, `instant`), `pressureSmoothing`, `pressureResponse` (`linear`, `firm`, `hard`, `heavy`), `dinMirror`, `channel` (1 to 16). In a split, the second half (upper with X, right with Y) has its own `upperVelocityMode`, `upperVelocityCurve`, `upperPressureMode`, `upperPressureThreshold`, `upperPressureSmoothing` and `upperPressureResponse`, with the same values |
 | `X-ScaleList` | yes | | | 56 objects with a `name` field, in `scale` order |
 | `X-TuningList` | yes | | | The 29 tunings: `id`, `name`, `degrees`, and `scales` (left out for twelve-note tunings, which offer scales 0 to 25) |
 | `X-SurfaceSettings` | yes | full and partial | yes | `palette` and `upperPalette` (`ocean`, `citrus`, `glacier`, `contrast`, `rose`, `amethyst`), `splitMode` (`off`, `x`, `y`), `upperChannel` (1 to 16). The legacy `split` boolean is also accepted |
 
-Partial Sets use `"setPartial":true` and JSON Pointer keys like `"/root"`. One bad field rejects the whole Set with 400. Each settings resource takes one subscriber. Network MIDI 2.0 over UDP needs a host bridge.
+Partial Sets use `"setPartial":true` and JSON Pointer keys like `"/root"`. One bad field rejects the whole Set with 400. Set bodies can be up to 448 bytes; a longer one gets 413. Each settings resource takes one subscriber. Network MIDI 2.0 over UDP needs a host bridge.
 
 ## Trying it with MIDI2Sound
 

@@ -139,6 +139,14 @@ blue, MIDI routing rows 1, 2 and 4 soft green; the page buttons stay pure white:
 | 4 | 41, 42 | DIN mirror: Off, On (also sends the pad notes and pressure to DIN) |
 | 2 | 21 to 28 | MIDI channel 1 to 8 |
 | 1 | 11 to 18 | MIDI channel 9 to 16 |
+| 7, 8 | 78 and 88 (X split), 87 and 88 (Y split) | Which half the page edits: lower or left, then upper or right, each in its half's palette. Shown only while split |
+| 6 | 65, 66, 67, 68 | Aftertouch response: Linear, Firm, Hard, Heavy |
+
+In a split, each half keeps its own velocity mode and curve, pressure mode,
+threshold, smoothing, response and channel. DIN mirror is shared. To check on
+hardware: split X, pick the upper half (88), choose Two-stage and Instant, then
+play both halves. The lower half should keep its own velocity and aftertouch
+feel.
 
 Aftertouch smoothing (row 3) is a low-pass on each held pad's pressure before
 it is sent, to cut jitter, for poly and channel pressure alike: None barely

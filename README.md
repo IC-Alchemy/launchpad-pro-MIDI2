@@ -42,7 +42,11 @@ The app has 101 KB of flash and 20 KB of RAM. `make` prints the exact flash marg
   The other half uses its own palette and channel (Contrast on channel 2 by
   default). Each pad keeps its pitch mapping. Changing the split releases
   held notes. A pitch sounding in two halves on different channels sends one
-  note per channel. Channel pressure is sent per channel.
+  note per channel. Channel pressure is sent per channel. Each half also has
+  its own velocity mode and curve and its own pressure mode, threshold,
+  smoothing and response, so one half can play two-stage velocity with
+  firm aftertouch while the other plays instant aftertouch (see "Per-side
+  play options" under Playing it).
 - **Notes.** Pads send Note On/Off on the "Standalone Port" (UMP group 0) with
   16-bit velocity in the MIDI 2.0 Protocol and 7-bit velocity in the MIDI 1.0
   Protocol. Pads that share a pitch share one note.
@@ -68,7 +72,8 @@ The app has 101 KB of flash and 20 KB of RAM. `make` prints the exact flash marg
   the Scale page (root, scale, octave, layout, absolute root), button 96 opens
   the Options page (velocity mode and curve, pressure mode, threshold and
   response, DIN
-  mirror, MIDI channel), button 97 opens the Tuning page (tuning and A4),
+  mirror, MIDI channel; in a split, pads 78 and 88 choose which half it
+  edits), button 97 opens the Tuning page (tuning and A4),
   button 98 opens the Surface page for setting and previewing each half's
   palette and selecting its channel. The first six pads of rows 8 and 1 let
   you choose any palette for the second and primary zones respectively. The
@@ -111,7 +116,7 @@ The USB MIDI 2.0 transport is tested on hardware ([results](docs/checkpoint-1-re
 | `DeviceInfo` | yes | | | Novation IDs, "Launchpad Pro MIDI 2.0", version 0.1.0.0, serial number = Product Instance ID |
 | `ChannelList` | yes | | yes | One entry per active MIDI channel. With two distinct channels, X lists "Standalone Lower" and "Standalone Upper", and Y lists "Standalone Left" and "Standalone Right". |
 | `X-ScaleSettings` | yes | full and partial | yes | `root` (0 to 11), `scale` (0 to 60), `octave` (0 to 7), `layout`, `absoluteRoot`, `tuning` (a tuning id), `a4Tenths` (A4 in tenths of a hertz, 4150 to 4660) |
-| `X-PlayOptions` | yes | full and partial | yes | `velocityMode`, `velocityCurve`, `pressureMode`, `pressureThreshold` (`low`, `med`, `high`, `instant`), `pressureSmoothing`, `pressureResponse` (`linear`, `firm`, `hard`, `heavy`), `dinMirror`, `channel` (1 to 16) |
+| `X-PlayOptions` | yes | full and partial | yes | `velocityMode`, `velocityCurve`, `pressureMode`, `pressureThreshold` (`low`, `med`, `high`, `instant`), `pressureSmoothing`, `pressureResponse` (`linear`, `firm`, `hard`, `heavy`), `dinMirror`, `channel` (1 to 16), and the second half's `upperVelocityMode`, `upperVelocityCurve`, `upperPressureMode`, `upperPressureThreshold`, `upperPressureSmoothing`, `upperPressureResponse` (same values) |
 | `X-ScaleList` | yes | | | 61 objects with a `name` field, in `scale` order |
 | `X-TuningList` | yes | | | The 29 tunings: `id`, `name`, `degrees`, and `scales` (the scales it offers, in menu order; left out for twelve-note tunings, which offer scales 0 to 30) |
 | `X-SurfaceSettings` | yes | full and partial | yes | `palette` and `upperPalette` (`ocean`, `citrus`, `glacier`, `contrast`, `rose`, `amethyst`), `splitMode` (`off`, `x`, `y`), `upperChannel` (1 to 16). The legacy `split` boolean is also accepted. The primary half's channel is `channel` in `X-PlayOptions` |
@@ -129,6 +134,8 @@ The grid is a scale keyboard. It starts in C major, "In-key 4ths" layout, with t
 **Setup menu.** Tap Setup to open or close it, hold to peek. 95 is the scale page, 96 velocity and pressure options, 97 tuning, 98 palettes and split, 89 MIDI-CI. Settings save 2 seconds after your last change.
 
 **Palettes and split** (not checked on hardware yet). The left round buttons, top down: 80 splits X, 70 splits Y, 60 turns the split off. 50, 40, 30 and 20 pick Ocean, Citrus, Glacier or Contrast. Each half of a split gets its own palette and channel.
+
+**Per-side play options** (not checked on hardware yet). In a split, the Options page (96) shows two selector pads in the top-right corner, lit in each half's palette: 78 for the lower half and 88 for the upper half with an X split, 87 for the left half and 88 for the right half with a Y split. Tap one, and the velocity, aftertouch and channel rows edit that half. DIN mirror stays shared. Each half runs its own velocity algorithm and pressure filter, so you can play a lead with Two-stage velocity on one side and a pad with instant aftertouch on the other. A firmware update from an older version gives both halves the settings the grid already had.
 
 The full pad map is in [docs/checkpoint-2-instrument.md](docs/checkpoint-2-instrument.md). MIDI-CI, Property Exchange and USB identity are in [docs/midi-ci.md](docs/midi-ci.md).
 

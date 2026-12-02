@@ -33,8 +33,9 @@ enum ci_pe_resource {
 #define CI_PE_BIT(r) ((uint8_t)(1u << (r)))
 typedef char ci_pe_resources_fit_mask[(CI_PE_RESOURCE_COUNT <= 8) ? 1 : -1];
 
-/* Largest Set body accepted; a longer one gets status 413. */
-#define CI_PE_SET_BODY_MAX 256
+/* Largest Set body accepted; a longer one gets status 413. A full
+ * X-PlayOptions body with both sides' settings is about 380 bytes. */
+#define CI_PE_SET_BODY_MAX 448
 
 /* PE status codes used in reply headers */
 #define CI_PE_STATUS_OK 200

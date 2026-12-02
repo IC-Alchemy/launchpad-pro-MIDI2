@@ -43,11 +43,13 @@ static void setup_tap(uint32_t now)
 	ui_setup(0, now + 50);
 }
 
+/* both zones */
 static void zero_latency(uint32_t now)
 {
 	struct settings s = *ui_settings();
 
 	s.velocity_mode = VEL_ZERO_LATENCY;
+	s.upper_velocity_mode = VEL_ZERO_LATENCY;
 	ui_apply_settings(&s, now);
 }
 
@@ -712,10 +714,109 @@ static void split_on(uint8_t upper_channel, uint32_t now)
 	struct settings s = *ui_settings();
 
 	s.velocity_mode = VEL_ZERO_LATENCY;
+	s.upper_velocity_mode = VEL_ZERO_LATENCY;
 	s.split_mode = SPLIT_X;
 	s.upper_palette = PALETTE_CONTRAST;
 	s.upper_channel = upper_channel;
 	ui_apply_settings(&s, now);
+}
+
+
+/* in a split, pads 78 (lower) and 88 (upper) choose which side the Options
+ * page edits; each side keeps its own velocity, aftertouch and channel */
+static void test_options_per_side(void)
+{
+	uint8_t lower[3], upper[3];
+
+	setup();
+	split_on(1, T0);
+	setup_tap(T0 + 10);
+	tap(96, T0 + 100);
+	CHECK(!led_is(78, 0, 0, 0));
+	CHECK(!led_is(88, 0, 0, 0));
+	memcpy(lower, io_leds[78], 3);
+	memcpy(upper, io_leds[88], 3);
+	CHECK(memcmp(lower, upper, 3) != 0);
+	CHECK(led_is(82, 63, 48, 36));   /* lower: zero latency */
+
+	/* the upper side: two-stage, hard curve, instant heavy aftertouch */
+	tap(88, T0 + 110);
+	CHECK(memcmp(io_leds[78], lower, 3) != 0);  /* lower selector now dim */
+	CHECK(led_is(82, 63, 48, 36));
+	tap(83, T0 + 120);
+	tap(73, T0 + 130);
+	tap(54, T0 + 140);
+	tap(68, T0 + 150);
+	tap(23, T0 + 160);                /* channel 3 */
+	CHECK_EQ(ui_settings()->upper_velocity_mode, VEL_TWO_STAGE);
+	CHECK_EQ(ui_settings()->upper_velocity_curve, CURVE_HARD);
+	CHECK_EQ(ui_settings()->upper_pressure_threshold, THRESH_INSTANT);
+	CHECK_EQ(ui_settings()->upper_pressure_response, PRESP_HEAVY);
+	CHECK_EQ(ui_settings()->upper_channel, 2);
+	CHECK(led_is(83, 63, 48, 36));
+	CHECK(led_is(82, 6, 5, 3));
+	/* the lower side is untouched */
+	CHECK_EQ(ui_settings()->velocity_mode, VEL_ZERO_LATENCY);
+	CHECK_EQ(ui_settings()->velocity_curve, CURVE_LINEAR);
+	CHECK_EQ(ui_settings()->pressure_threshold, THRESH_MED);
+	CHECK_EQ(ui_settings()->pressure_response, PRESP_HARD);
+	CHECK_EQ(ui_settings()->channel, 0);
+
+	/* back to the lower side: its own values show */
+	tap(78, T0 + 170);
+	CHECK(led_is(82, 63, 48, 36));
+	CHECK(led_is(83, 6, 5, 3));
+	CHECK(led_is(52, 36, 52, 63));   /* Med */
+	tap(61, T0 + 180);
+	CHECK_EQ(ui_settings()->pressure_mode, PRESS_POLY);
+	CHECK_EQ(ui_settings()->upper_pressure_mode, PRESS_POLY);
+	CHECK_EQ(io_n, 0);
+
+	/* play: the lower half sounds at once, the two-stage upper half waits */
+	setup_tap(T0 + 200);
+	ui_pad(44, 100, T0 + 300);
+	ui_pad(53, 100, T0 + 300);
+	CHECK_EQ(count_kind(0, 'N'), 1);
+	CHECK_EQ(io_log[0].ch, 0);
+	ui_pad(44, 0, T0 + 310);
+	ui_pad(53, 0, T0 + 310);
+
+	/* without a split the selectors are gone and Options edits the lower side */
+	{
+		struct settings t = *ui_settings();
+
+		t.split_mode = SPLIT_OFF;
+		ui_apply_settings(&t, T0 + 400);
+	}
+	setup_tap(T0 + 410);
+	CHECK(led_is(88, 0, 0, 0));
+	CHECK(led_is(78, 0, 0, 0));
+	tap(88, T0 + 420);
+	tap(81, T0 + 430);
+	CHECK_EQ(ui_settings()->velocity_mode, VEL_PEAK_WINDOW);
+	CHECK_EQ(ui_settings()->upper_velocity_mode, VEL_TWO_STAGE);
+}
+
+/* a Y split puts the lower (left) selector at 87 */
+static void test_options_per_side_y(void)
+{
+	struct settings s;
+
+	setup();
+	split_on(1, T0);
+	s = *ui_settings();
+	s.split_mode = SPLIT_Y;
+	ui_apply_settings(&s, T0 + 5);
+	setup_tap(T0 + 10);
+	tap(96, T0 + 100);
+	CHECK(!led_is(87, 0, 0, 0));
+	CHECK(led_is(78, 0, 0, 0));
+	tap(88, T0 + 110);
+	tap(84, T0 + 120);
+	CHECK_EQ(ui_settings()->upper_velocity_mode, VEL_FIXED);
+	tap(87, T0 + 130);
+	tap(84, T0 + 140);
+	CHECK_EQ(ui_settings()->velocity_mode, VEL_FIXED);
 }
 
 static void test_every_palette_lights_the_roles(void)
@@ -818,7 +919,7 @@ static void test_split_two_stage_uses_the_half_channel(void)
 	setup();
 	split_on(5, T0);
 	s = *ui_settings();
-	s.velocity_mode = VEL_TWO_STAGE;
+	s.upper_velocity_mode = VEL_TWO_STAGE;
 	ui_apply_settings(&s, T0 + 1);
 	memset(io_adc, 0, sizeof io_adc);
 	ui_poll(T0 + 10);
@@ -1068,6 +1169,7 @@ static void ts_two_stage(uint32_t now)
 	struct settings s = *ui_settings();
 
 	s.velocity_mode = VEL_TWO_STAGE;
+	s.upper_velocity_mode = VEL_TWO_STAGE;
 	ui_apply_settings(&s, now);
 }
 
@@ -1406,6 +1508,8 @@ void test_ui_all(void)
 	RUN(test_smoothing_row_columns);
 	RUN(test_response_row_columns);
 	RUN(test_options_section_hues);
+	RUN(test_options_per_side);
+	RUN(test_options_per_side_y);
 	RUN(test_menu_reopens_on_last_page);
 	RUN(test_pad_held_across_menu_is_silent);
 	RUN(test_settings_saved_after_quiet);

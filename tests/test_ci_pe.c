@@ -221,12 +221,20 @@ static void test_pe_settings_round_trip(void)
 		s.pressure_response = (uint8_t)((v + 1) % PRESP_COUNT);
 		s.din_mirror = (v >> 1) & 1;
 		s.channel = (uint8_t)(v % 16);
+		s.upper_velocity_mode = (uint8_t)((v + 2) % 4);
+		s.upper_velocity_curve = (uint8_t)((v + 1) % 3);
+		s.upper_pressure_mode = (uint8_t)((v + 2) % 3);
+		s.upper_pressure_threshold = (uint8_t)((v + 3) % THRESH_COUNT);
+		s.upper_pressure_smoothing = (uint8_t)((v + 1) % 4);
+		s.upper_pressure_response = (uint8_t)((v + 2) % PRESP_COUNT);
 		CHECK(settings_valid(&s));
 
 		settings_defaults(&t);
 		render(CI_PE_SCALE_SETTINGS, &s, "", buf, sizeof buf);
 		CHECK_EQ(apply(CI_PE_SCALE_SETTINGS, buf, &t), CI_PE_STATUS_OK);
 		render(CI_PE_PLAY_OPTIONS, &s, "", buf, sizeof buf);
+		/* a full Get body can come back as a full Set */
+		CHECK(strlen(buf) < CI_PE_SET_BODY_MAX);
 		CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, buf, &t), CI_PE_STATUS_OK);
 		CHECK(same(&s, &t));
 	}
@@ -256,7 +264,12 @@ static void test_pe_settings_round_trip(void)
 	s.channel = 15;
 	render(CI_PE_PLAY_OPTIONS, &s, "", buf, sizeof buf);
 	CHECK(strstr(buf, "\"velocityMode\":\"twoStage\"") != 0);
-	CHECK(strstr(buf, "\"channel\":16}") != 0);
+	CHECK(strstr(buf, "\"channel\":16,") != 0);
+	/* the second side's settings follow, defaulting to the first side's */
+	CHECK(strstr(buf, "\"upperVelocityMode\":\"peakWindow\"") != 0);
+	s.upper_pressure_response = PRESP_HEAVY;
+	render(CI_PE_PLAY_OPTIONS, &s, "", buf, sizeof buf);
+	CHECK(strstr(buf, "\"upperPressureResponse\":\"heavy\"}") != 0);
 }
 
 static void test_pe_set_rules(void)
@@ -282,6 +295,26 @@ static void test_pe_set_rules(void)
 	CHECK_EQ(s.pressure_threshold, THRESH_INSTANT);
 	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"pressureThreshold\":\"med\"}", &s), CI_PE_STATUS_OK);
 	CHECK_EQ(s.pressure_threshold, THRESH_MED);
+
+	/* the second side is set on its own, leaving the first side alone */
+	before = s;
+	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"upperVelocityMode\":\"twoStage\",\"upperVelocityCurve\":\"hard\","
+	               "\"upperPressureThreshold\":\"instant\",\"upperPressureResponse\":\"heavy\","
+	               "\"upperPressureMode\":\"channel\",\"upperPressureSmoothing\":\"none\"}", &s),
+	         CI_PE_STATUS_OK);
+	CHECK_EQ(s.upper_velocity_mode, VEL_TWO_STAGE);
+	CHECK_EQ(s.upper_velocity_curve, 2);
+	CHECK_EQ(s.upper_pressure_threshold, THRESH_INSTANT);
+	CHECK_EQ(s.upper_pressure_response, PRESP_HEAVY);
+	CHECK_EQ(s.upper_pressure_mode, 1);
+	CHECK_EQ(s.upper_pressure_smoothing, 0);
+	CHECK_EQ(s.velocity_mode, before.velocity_mode);
+	CHECK_EQ(s.pressure_threshold, before.pressure_threshold);
+	CHECK_EQ(s.pressure_response, before.pressure_response);
+	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"upperVelocityMode\":\"fast\"}", &s), CI_PE_STATUS_BAD_REQUEST);
+	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"upperPressureResponse\":4}", &s), CI_PE_STATUS_BAD_REQUEST);
+	CHECK_EQ(s.upper_velocity_mode, VEL_TWO_STAGE);
+	s = before;
 
 	/* any bad field rejects the whole Set and changes nothing */
 	before = s;
@@ -440,6 +473,12 @@ static void test_pe_changed(void)
 	CHECK_EQ(ci_pe_changed(&a, &b), CI_PE_BIT(CI_PE_PLAY_OPTIONS));
 	b = a;
 	b.pressure_response = (uint8_t)((a.pressure_response + 1) % PRESP_COUNT);
+	CHECK_EQ(ci_pe_changed(&a, &b), CI_PE_BIT(CI_PE_PLAY_OPTIONS));
+	b = a;
+	b.upper_velocity_mode = (uint8_t)((a.upper_velocity_mode + 1) % 4);
+	CHECK_EQ(ci_pe_changed(&a, &b), CI_PE_BIT(CI_PE_PLAY_OPTIONS));
+	b = a;
+	b.upper_pressure_threshold = (uint8_t)((a.upper_pressure_threshold + 1) % THRESH_COUNT);
 	CHECK_EQ(ci_pe_changed(&a, &b), CI_PE_BIT(CI_PE_PLAY_OPTIONS));
 	b = a;
 	b.channel = (uint8_t)((a.channel + 1) % 16);

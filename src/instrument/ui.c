@@ -35,6 +35,14 @@ enum { PAGE_SCALE, PAGE_OPTIONS, PAGE_TUNING, PAGE_SURFACE, PAGE_MIDICI };
 #define BTN_PALETTE_LAST  20
 #define BTN_PALETTE_PAIR  10
 
+/* Options page, while the surface is split: which zone's velocity,
+ * aftertouch and channel the page shows. Pad 88 is always the second zone,
+ * lit in its palette; the first zone's pad sits below it in an X split
+ * (78) and left of it in a Y split (87), as the zones lie on the grid. */
+#define PAD_ZONE_SECOND 88
+#define PAD_ZONE_FIRST_X 78
+#define PAD_ZONE_FIRST_Y 87
+
 /* Complementary hue families, in cycling order: primary, second zone. */
 static const uint8_t PALETTE_PAIRS[][2] = {
 	{PALETTE_OCEAN, PALETTE_CONTRAST},
@@ -111,6 +119,7 @@ static uint8_t g_peek;          /* the Setup press held now opened the menu */
 static uint32_t g_play_t;       /* ms counter at the last grid press or release
                                  * on the play page */
 static uint8_t g_ci_pad_state[9]; /* [0]=pad 11, [1..8]=pads 21..28 */
+static uint8_t g_opt_zone;      /* the zone the Options page edits (0, or 1 in a split) */
 
 /* A menu pad: the settings field it sets, the value, its colour family and
  * whether a tap toggles the field instead. */
@@ -173,12 +182,48 @@ static uint8_t is_sounding(uint8_t lane, int16_t pitch)
 	return pitch >= 0 && pitch < 128 && (g_sounding[lane][pitch >> 3] & (1u << (pitch & 7)));
 }
 
+/* the pad engine's zone hook: profile 1 for the second zone of a split */
+static uint8_t pad_zone(uint8_t pad)
+{
+	return in_second_zone(pad);
+}
+
 static void configure(void)
 {
-	pe_configure(g_s.velocity_mode, g_s.velocity_curve, g_s.pressure_mode,
-	             g_s.pressure_threshold);
-	pe_set_smoothing(g_s.pressure_smoothing);
-	pe_set_response(g_s.pressure_response);
+	uint8_t z;
+
+	for (z = 0; z < PE_PROFILES; z++) {
+		struct zone_play f;
+		struct pe_profile p;
+
+		settings_zone(&g_s, z, &f);
+		p.velocity_mode = *f.velocity_mode;
+		p.curve = *f.velocity_curve;
+		p.pressure_mode = *f.pressure_mode;
+		p.threshold = *f.pressure_threshold;
+		p.smoothing = *f.pressure_smoothing;
+		p.response = *f.pressure_response;
+		pe_set_profile(z, &p);
+	}
+}
+
+/* the zone the Options page shows: the second only while split */
+static uint8_t options_zone(void)
+{
+	return g_s.split_mode != SPLIT_OFF ? g_opt_zone : 0;
+}
+
+/* On the Options page of a split surface: the zone a selector pad picks
+ * (0 or 1), else -1. */
+static int8_t zone_pad(uint8_t i)
+{
+	if (g_page != PAGE_OPTIONS || g_s.split_mode == SPLIT_OFF)
+		return -1;
+	if (i == PAD_ZONE_SECOND)
+		return 1;
+	if (i == (g_s.split_mode == SPLIT_X ? PAD_ZONE_FIRST_X : PAD_ZONE_FIRST_Y))
+		return 0;
+	return -1;
 }
 
 /* 1 if grid pad i is an item on the current menu page */
@@ -247,27 +292,33 @@ static uint8_t menu_item(uint8_t i, struct item *it)
 		it->value = TUNINGS[at].id;
 		it->kind = (uint8_t)(K_EQUAL + TUNINGS[at].family);
 	} else if (g_page == PAGE_OPTIONS) {
+		/* velocity, aftertouch and channel of the zone shown (the whole
+		 * grid, or one side of a split); DIN mirror is shared */
+		struct zone_play z;
+		uint8_t zone = options_zone();
+
+		settings_zone(&g_s, zone, &z);
 		if (r == 8 && c < 4) {
 			/* menu order: Peak-window, Zero-latency, Two-stage, Fixed */
 			static const uint8_t VEL_AT[4] = {VEL_PEAK_WINDOW, VEL_ZERO_LATENCY,
 			                                  VEL_TWO_STAGE, VEL_FIXED};
 
-			it->field = &g_s.velocity_mode;
+			it->field = z.velocity_mode;
 			it->value = VEL_AT[c];
 			it->kind = K_VELOCITY;
 		} else if (r >= 5 && r < 8 && c < (r == 5 ? THRESH_COUNT : 3)) {
-			uint8_t *rows[3] = {&g_s.pressure_threshold, &g_s.pressure_mode,
-			                    &g_s.velocity_curve};
+			uint8_t *rows[3] = {z.pressure_threshold, z.pressure_mode,
+			                    z.velocity_curve};
 			it->field = rows[r - 5];
 			it->value = c;
 			it->kind = r == 7 ? K_VELOCITY : K_AFTERTOUCH;
 		} else if (r == 6 && c >= 4) {
 			/* pads 65..68: Linear, Firm, Hard, Heavy */
-			it->field = &g_s.pressure_response;
+			it->field = z.pressure_response;
 			it->value = (uint8_t)(c - 4);
 			it->kind = K_AFTERTOUCH;
 		} else if (r == 3 && c < 4) {
-			it->field = &g_s.pressure_smoothing;
+			it->field = z.pressure_smoothing;
 			it->value = c;
 			it->kind = K_AFTERTOUCH;
 		} else if (r == 4 && c < 2) {
@@ -275,7 +326,7 @@ static uint8_t menu_item(uint8_t i, struct item *it)
 			it->value = c;
 			it->kind = K_ROUTING;
 		} else if (r == 2 || r == 1) {
-			it->field = &g_s.channel;
+			it->field = zone ? &g_s.upper_channel : &g_s.channel;
 			it->value = (uint8_t)((r == 1 ? 8 : 0) + c);
 			it->kind = K_ROUTING;
 		} else {
@@ -422,6 +473,9 @@ static const uint8_t *colour(uint8_t i)
 
 			if (g_page == PAGE_MIDICI)
 				return midici_pad_colour(i);
+			if (zone_pad(i) >= 0)
+				return palette_item(zone_pad(i) ? g_s.upper_palette : g_s.palette,
+				                    zone_pad(i) == g_opt_zone);
 			a4 = a4_pad(i);
 			if (a4 >= 0)
 				return ITEM_RGB[K_A4][A4_PRESET[a4] == g_s.a4_tenths];
@@ -559,12 +613,14 @@ void ui_init(uint32_t now)
 {
 	pe_set_target(pad_target);
 	pe_set_pitch(note_pitch);
+	pe_set_zone(pad_zone);
 	settings_load(&g_s);
 	configure();
 	memset(g_sounding, 0, sizeof g_sounding);
 	memset(g_ci_pad_state, 0, sizeof g_ci_pad_state);
 	g_menu = 0;
 	g_page = PAGE_SCALE;
+	g_opt_zone = 0;
 	g_peek = 0;
 	g_play_t = now - SETTINGS_SAVE_QUIET_MS;
 	draw_all();
@@ -610,6 +666,13 @@ static void menu_pad(uint8_t i, uint32_t now)
 			midici_initiator_start_discovery(now);
 			draw_all();
 		}
+		return;
+	}
+	if (zone_pad(i) >= 0) {
+		if ((uint8_t)zone_pad(i) == g_opt_zone)
+			return;
+		g_opt_zone = (uint8_t)zone_pad(i);
+		draw_all();
 		return;
 	}
 	if (a4_pad(i) != A4_NONE) {

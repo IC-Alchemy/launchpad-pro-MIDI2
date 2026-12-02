@@ -57,6 +57,29 @@ void pe_init(const uint16_t *adc_buffer, pe_sounding_fn on_sounding);
  * entering it makes pe_release a no-op, so a held note would be stuck. */
 void pe_configure(uint8_t velocity_mode, uint8_t curve, uint8_t pressure_mode, uint8_t threshold);
 
+/* Two zones with their own velocity and aftertouch: profile 0 and 1. Each
+ * pad plays by the profile its zone hook names at the moment it starts (a
+ * press, or the Two-stage engine's Note On), and keeps it until it lets go.
+ * pe_configure, pe_set_smoothing and pe_set_response set both profiles;
+ * these set one. The same precondition holds: pe_release_all() before
+ * changing a profile's velocity mode while notes are held. Profiles in
+ * different velocity modes run side by side: the Two-stage engine plays only
+ * the pads of a Two-stage profile, pe_press and pe_release only the others.
+ * Pressure follows each pad's own profile: its threshold, smoothing and
+ * response, and its pressure mode (poly pressure groups the poly pads that
+ * share a note; channel pressure is the most of the channel-mode pads held
+ * on that channel; Off pads send none). */
+#define PE_PROFILES 2
+struct pe_profile {
+    uint8_t velocity_mode, curve, pressure_mode, threshold, smoothing, response;
+};
+void pe_set_profile(uint8_t profile, const struct pe_profile *p);
+
+/* Which profile (0 or 1) grid pad `pad` (11..88) plays by. No hook (the
+ * default after pe_init, or NULL): profile 0 for every pad. */
+typedef uint8_t (*pe_zone_fn)(uint8_t pad);
+void pe_set_zone(pe_zone_fn fn);
+
 /* Aftertouch smoothing, SMOOTH_* from instrument/settings.h (default
  * SMOOTH_LIGHT after pe_init): the one-pole low-pass on each held pad's raw
  * sample. Takes effect on the next pressure pass; held pads keep their

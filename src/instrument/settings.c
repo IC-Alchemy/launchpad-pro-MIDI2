@@ -7,10 +7,22 @@
 #include "instrument/palette.h"
 #include <string.h>
 
-#define FIELDS 20
+#define FIELDS 26
 
 static struct settings g_saved;
 static uint32_t g_touch;
+
+/* the second zone plays like the first: defaults and records from before
+ * version 8 */
+static void copy_to_upper(struct settings *s)
+{
+	s->upper_velocity_mode = s->velocity_mode;
+	s->upper_velocity_curve = s->velocity_curve;
+	s->upper_pressure_mode = s->pressure_mode;
+	s->upper_pressure_threshold = s->pressure_threshold;
+	s->upper_pressure_smoothing = s->pressure_smoothing;
+	s->upper_pressure_response = s->pressure_response;
+}
 
 void settings_defaults(struct settings *s)
 {
@@ -34,6 +46,26 @@ void settings_defaults(struct settings *s)
 	s->upper_palette = PALETTE_CONTRAST;
 	s->upper_channel = 1;
 	s->pressure_response = PRESP_HARD;
+	copy_to_upper(s);
+}
+
+void settings_zone(struct settings *s, uint8_t zone, struct zone_play *z)
+{
+	if (zone) {
+		z->velocity_mode = &s->upper_velocity_mode;
+		z->velocity_curve = &s->upper_velocity_curve;
+		z->pressure_mode = &s->upper_pressure_mode;
+		z->pressure_threshold = &s->upper_pressure_threshold;
+		z->pressure_smoothing = &s->upper_pressure_smoothing;
+		z->pressure_response = &s->upper_pressure_response;
+	} else {
+		z->velocity_mode = &s->velocity_mode;
+		z->velocity_curve = &s->velocity_curve;
+		z->pressure_mode = &s->pressure_mode;
+		z->pressure_threshold = &s->pressure_threshold;
+		z->pressure_smoothing = &s->pressure_smoothing;
+		z->pressure_response = &s->pressure_response;
+	}
 }
 
 uint8_t settings_scale_for(uint8_t tuning, uint8_t scale)
@@ -56,7 +88,10 @@ uint8_t settings_valid(const struct settings *s)
 	       s->pressure_threshold < THRESH_COUNT && s->channel < 16 &&
 	       s->pressure_smoothing < 4 && s->palette < PALETTE_COUNT &&
 	       s->split_mode < SPLIT_COUNT && s->upper_palette < PALETTE_COUNT && s->upper_channel < 16 &&
-	       s->pressure_response < PRESP_COUNT;
+	       s->pressure_response < PRESP_COUNT &&
+	       s->upper_velocity_mode < 4 && s->upper_velocity_curve < 3 &&
+	       s->upper_pressure_mode < 3 && s->upper_pressure_threshold < THRESH_COUNT &&
+	       s->upper_pressure_smoothing < 4 && s->upper_pressure_response < PRESP_COUNT;
 }
 
 static void to_bytes(const struct settings *s, uint8_t *b)
@@ -81,6 +116,12 @@ static void to_bytes(const struct settings *s, uint8_t *b)
 	b[17] = s->upper_palette;
 	b[18] = s->upper_channel;
 	b[19] = s->pressure_response;
+	b[20] = s->upper_velocity_mode;
+	b[21] = s->upper_velocity_curve;
+	b[22] = s->upper_pressure_mode;
+	b[23] = s->upper_pressure_threshold;
+	b[24] = s->upper_pressure_smoothing;
+	b[25] = s->upper_pressure_response;
 }
 
 void settings_encode(const struct settings *s, uint8_t out[SETTINGS_RECORD_LEN])
@@ -92,7 +133,7 @@ void settings_encode(const struct settings *s, uint8_t out[SETTINGS_RECORD_LEN])
 	out[1] = 'P';
 	out[2] = 'M';
 	out[3] = '2';
-	out[4] = 7;
+	out[4] = 8;
 	to_bytes(s, out + 5);
 	for (i = 0; i < SETTINGS_RECORD_LEN - 1; i++)
 		sum = (uint8_t)(sum + out[i]);
@@ -107,8 +148,10 @@ uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *
 
 	if (in[0] != 'L' || in[1] != 'P' || in[2] != 'M' || in[3] != '2')
 		return 0;
-	if (in[4] == 7)
+	if (in[4] == 8)
 		len = SETTINGS_RECORD_LEN;
+	else if (in[4] == 7)
+		len = SETTINGS_RECORD_V7_LEN;
 	else if (in[4] >= 4 && in[4] <= 6)
 		len = SETTINGS_RECORD_V6_LEN;
 	else if (in[4] == 3)
@@ -162,6 +205,16 @@ uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *
 	}
 	if (in[4] >= 7)
 		t.pressure_response = in[24];
+	if (in[4] >= 8) {
+		t.upper_velocity_mode = in[25];
+		t.upper_velocity_curve = in[26];
+		t.upper_pressure_mode = in[27];
+		t.upper_pressure_threshold = in[28];
+		t.upper_pressure_smoothing = in[29];
+		t.upper_pressure_response = in[30];
+	} else {
+		copy_to_upper(&t);
+	}
 	if (in[4] < 6) {
 		/* Versions 1–5 stored the previous scale table's indices. */
 		static const uint8_t old_scales[] = {

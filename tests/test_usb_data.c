@@ -635,8 +635,8 @@ static void test_ci_pe_set(void)
 	CHECK_EQ(fake_s.channel, 11);
 	CHECK_EQ(fake_s.velocity_mode, VEL_FIXED);
 
-	/* a body over 256 bytes: 413, nothing applied */
-	static char big[160];
+	/* a body over CI_PE_SET_BODY_MAX (448) bytes: 413, nothing applied */
+	static char big[240];
 	memset(big, ' ', sizeof big);
 	big[0] = '{';
 	pe_send_from(PE_ME, 0x36, 8, "{\"resource\":\"X-PlayOptions\"}", 2, 1, big, sizeof big);
