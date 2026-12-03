@@ -35,15 +35,24 @@ struct settings {
 	 * and upper_channel. The rest uses palette and channel. */
 	uint8_t palette, split_mode, upper_palette, upper_channel;
 	uint8_t pressure_response; /* PRESP_* */
+	/* The second zone's own velocity and aftertouch (same meanings as the
+	 * fields above). They apply to the top (X) or right (Y) half while the
+	 * surface is split; with no split the whole grid uses the fields above. */
+	uint8_t upper_velocity_mode, upper_velocity_curve, upper_pressure_mode,
+	        upper_pressure_threshold, upper_pressure_smoothing, upper_pressure_response;
 };
 
 /* Record: 'LPM2', version, 12 one-byte fields, tuning, A4 (low byte first),
- * palette, split mode, upper palette, upper channel, pressure response,
- * checksum. Versions 5 and 6 (25 bytes) had no pressure response; version 4
+ * palette, split mode, upper palette, upper channel, pressure response, the
+ * six upper velocity and aftertouch fields (in struct order), checksum.
+ * Version 7 (26 bytes) had no upper velocity or aftertouch: they decode as
+ * copies of the lower ones, as from every older version. Versions 5 and 6
+ * (25 bytes) had no pressure response; version 4
  * also had a boolean split and eight palette IDs. Version 3 (21
  * bytes) had no surface fields, version 2 (18 bytes) no tuning or A4 either,
  * version 1 (17 bytes) no smoothing either; settings_load accepts them all. */
-#define SETTINGS_RECORD_LEN 26
+#define SETTINGS_RECORD_LEN 32
+#define SETTINGS_RECORD_V7_LEN 26
 #define SETTINGS_RECORD_V6_LEN 25
 #define SETTINGS_RECORD_V3_LEN 21
 #define SETTINGS_RECORD_V2_LEN 18
@@ -51,6 +60,13 @@ struct settings {
 #define SETTINGS_SAVE_QUIET_MS 2000
 
 void settings_defaults(struct settings *s);
+/* The six velocity and aftertouch fields of one zone: 0 the whole grid, or
+ * the lower (X) or left (Y) half of a split; 1 the upper or right half. */
+struct zone_play {
+	uint8_t *velocity_mode, *velocity_curve, *pressure_mode,
+	        *pressure_threshold, *pressure_smoothing, *pressure_response;
+};
+void settings_zone(struct settings *s, uint8_t zone, struct zone_play *z);
 /* The scale a change to this tuning keeps: the current one if the tuning
  * offers it, else the tuning's default. */
 uint8_t settings_scale_for(uint8_t tuning, uint8_t scale);
@@ -58,7 +74,7 @@ uint8_t settings_valid(const struct settings *s);
 void settings_encode(const struct settings *s, uint8_t out[SETTINGS_RECORD_LEN]);
 /* 1 ok; 0 leaves *s untouched. Older records decode with the defaults for
  * the fields they lack (12-EDO at 440 Hz, light smoothing, Ocean, no split,
- * Hard pressure response);
+ * Hard pressure response, upper velocity and aftertouch equal to the lower);
  * the bytes past their length are ignored. */
 uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *s);
 /* flash offset 0; defaults on failure; remembers the result as "saved" */

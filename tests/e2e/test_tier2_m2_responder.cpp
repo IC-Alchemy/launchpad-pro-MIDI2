@@ -1092,8 +1092,8 @@ E2E_TEST(2, "T2-F10-03", "PropertySetDataInquiry (0x36) full status matrix (200/
 	E2E_CHECK_EQ(doSet(3u, R"({"resource":"X-ScaleSettings","setPartial":true})", R"({"root":1})"),
 	             400);
 
-	// > 256B Set body across 2 chunks -> 413
-	const std::string bigPart(140u, ' ');
+	// > 448B Set body across 2 chunks -> 413
+	const std::string bigPart(240u, ' ');
 	send_ci(fw, 0, make_pe_bytes(ms::MessageType::PropertySetDataInquiry, 0x01020304u, fwMuid, 4u,
 	                             R"({"resource":"X-ScaleSettings"})", 2u, 1u,
 	                             "{" + bigPart));

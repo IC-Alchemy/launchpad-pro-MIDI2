@@ -49,8 +49,8 @@ static void test_record_round_trip(void)
 	s.palette = PALETTE_CONTRAST; s.split_mode = SPLIT_Y; s.upper_palette = PALETTE_GLACIER; s.upper_channel = 9;
 	s.pressure_response = PRESP_HEAVY;
 	settings_encode(&s, rec);
-	CHECK_EQ(SETTINGS_RECORD_LEN, 26);
-	CHECK_MEM(rec, "LPM2\x07", 5);
+	CHECK_EQ(SETTINGS_RECORD_LEN, 32);
+	CHECK_MEM(rec, "LPM2\x08", 5);
 	CHECK_EQ(rec[16], SMOOTH_HEAVY);
 	CHECK_EQ(rec[17], 96);
 	CHECK_EQ(rec[18], 4321 & 0xFF);
@@ -251,12 +251,86 @@ static void test_pressure_response_validated(void)
 	s.pressure_response = PRESP_COUNT;
 	CHECK(!settings_valid(&s));
 
-	/* an out-of-range response in a v7 record is rejected */
+	/* an out-of-range response in a record is rejected */
 	settings_defaults(&s);
 	settings_encode(&s, rec);
 	rec[24] = (uint8_t)(rec[24] + 2);    /* Hard + 2: out of range */
-	rec[25] = (uint8_t)(rec[25] - 2);    /* checksum still sums to 0 */
+	rec[SETTINGS_RECORD_LEN - 1] = (uint8_t)(rec[SETTINGS_RECORD_LEN - 1] - 2);  /* checksum still sums to 0 */
 	load_bad(rec);
+
+	/* so is one on the second side */
+	settings_defaults(&s);
+	settings_encode(&s, rec);
+	rec[30] = (uint8_t)(rec[30] + 2);
+	rec[SETTINGS_RECORD_LEN - 1] = (uint8_t)(rec[SETTINGS_RECORD_LEN - 1] - 2);
+	load_bad(rec);
+}
+
+/* v8 adds the second side's velocity and pressure settings at 25..30 */
+static void test_upper_play_round_trip(void)
+{
+	struct settings s, back;
+	uint8_t rec[SETTINGS_RECORD_LEN];
+
+	settings_defaults(&s);
+	/* defaults: both sides alike */
+	CHECK_EQ(s.upper_velocity_mode, s.velocity_mode);
+	CHECK_EQ(s.upper_velocity_curve, s.velocity_curve);
+	CHECK_EQ(s.upper_pressure_mode, s.pressure_mode);
+	CHECK_EQ(s.upper_pressure_threshold, s.pressure_threshold);
+	CHECK_EQ(s.upper_pressure_smoothing, s.pressure_smoothing);
+	CHECK_EQ(s.upper_pressure_response, s.pressure_response);
+	s.upper_velocity_mode = VEL_TWO_STAGE;
+	s.upper_velocity_curve = CURVE_HARD;
+	s.upper_pressure_mode = PRESS_CHANNEL;
+	s.upper_pressure_threshold = THRESH_INSTANT;
+	s.upper_pressure_smoothing = SMOOTH_NONE;
+	s.upper_pressure_response = PRESP_HEAVY;
+	CHECK(settings_valid(&s));
+	settings_encode(&s, rec);
+	CHECK_EQ(rec[25], VEL_TWO_STAGE);
+	CHECK_EQ(rec[26], CURVE_HARD);
+	CHECK_EQ(rec[27], PRESS_CHANNEL);
+	CHECK_EQ(rec[28], THRESH_INSTANT);
+	CHECK_EQ(rec[29], SMOOTH_NONE);
+	CHECK_EQ(rec[30], PRESP_HEAVY);
+	settings_defaults(&back);
+	CHECK_EQ(settings_decode(rec, &back), 1);
+	CHECK(same(&back, &s));
+	s.upper_pressure_threshold = THRESH_COUNT;
+	CHECK(!settings_valid(&s));
+}
+
+/* a v7 record (26 bytes) loads with the second side copying the first */
+static void test_v7_record_copies_play_to_upper(void)
+{
+	struct settings s, back;
+	uint8_t rec[SETTINGS_RECORD_LEN];
+	uint8_t sum = 0;
+	int i;
+
+	settings_defaults(&s);
+	s.velocity_mode = VEL_ZERO_LATENCY;
+	s.velocity_curve = CURVE_SOFT;
+	s.pressure_mode = PRESS_CHANNEL;
+	s.pressure_threshold = THRESH_HIGH;
+	s.pressure_smoothing = SMOOTH_HEAVY;
+	s.pressure_response = PRESP_FIRM;
+	s.split_mode = SPLIT_X;
+	settings_encode(&s, rec);
+	rec[4] = 7;
+	for (i = 0; i < SETTINGS_RECORD_V7_LEN - 1; i++) sum = (uint8_t)(sum + rec[i]);
+	rec[SETTINGS_RECORD_V7_LEN - 1] = (uint8_t)(0u - sum);
+	settings_defaults(&back);
+	back.upper_velocity_mode = VEL_FIXED;
+	CHECK_EQ(settings_decode(rec, &back), 1);
+	CHECK_EQ(back.split_mode, SPLIT_X);
+	CHECK_EQ(back.upper_velocity_mode, VEL_ZERO_LATENCY);
+	CHECK_EQ(back.upper_velocity_curve, CURVE_SOFT);
+	CHECK_EQ(back.upper_pressure_mode, PRESS_CHANNEL);
+	CHECK_EQ(back.upper_pressure_threshold, THRESH_HIGH);
+	CHECK_EQ(back.upper_pressure_smoothing, SMOOTH_HEAVY);
+	CHECK_EQ(back.upper_pressure_response, PRESP_FIRM);
 }
 
 static void test_surface_fields_validated(void)
@@ -421,6 +495,8 @@ void test_settings_all(void)
 	RUN(test_v4_record_migrates_surface);
 	RUN(test_v6_record_loads_hard_response);
 	RUN(test_pressure_response_validated);
+	RUN(test_upper_play_round_trip);
+	RUN(test_v7_record_copies_play_to_upper);
 	RUN(test_surface_fields_validated);
 	RUN(test_tuning_fields_validated);
 	RUN(test_blank_flash_loads_defaults);

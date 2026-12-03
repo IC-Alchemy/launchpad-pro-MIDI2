@@ -956,6 +956,112 @@ static void test_instant_pressure_from_first_contact(void)
     release(45, 31);
 }
 
+
+/* rows 5..8 (pads 51..88) are the second zone in these tests */
+static uint8_t top_half(uint8_t pad)
+{
+    return pad >= 51;
+}
+
+static void set_profile(uint8_t prof, uint8_t vel, uint8_t press, uint8_t thresh,
+                        uint8_t smooth, uint8_t resp)
+{
+    struct pe_profile p;
+
+    p.velocity_mode = vel;
+    p.curve = CURVE_LINEAR;
+    p.pressure_mode = press;
+    p.threshold = thresh;
+    p.smoothing = smooth;
+    p.response = resp;
+    pe_set_profile(prof, &p);
+}
+
+/* each zone runs its own threshold, response and pressure mode */
+static void test_zone_profiles_differ(void)
+{
+    uint32_t t;
+    int i;
+
+    setup(PRESS_POLY, 1);
+    pe_set_zone(top_half);
+    set_profile(0, VEL_ZERO_LATENCY, PRESS_POLY, THRESH_LOW, SMOOTH_NONE, PRESP_LINEAR);
+    set_profile(1, VEL_ZERO_LATENCY, PRESS_POLY, THRESH_INSTANT, SMOOTH_NONE, PRESP_LINEAR);
+    /* a light hold: only the instant side sends pressure */
+    set_raw(45, 1500);
+    set_raw(65, 1500);
+    press(45, 60, 0, 0);
+    press(65, 72, 0, 0);
+    for (t = 1; t <= 30; t++)
+        poll(t);
+    CHECK(last_of('P', USBSTANDALONE, 60) < 0);
+    CHECK(last_of('P', USBSTANDALONE, 72) >= 0);
+    release(45, 31);
+    release(65, 31);
+
+    /* a full press: Linear reaches the top on one side, Heavy doesn't on the other */
+    setup(PRESS_POLY, 1);
+    pe_set_zone(top_half);
+    set_profile(0, VEL_ZERO_LATENCY, PRESS_POLY, THRESH_MED, SMOOTH_NONE, PRESP_LINEAR);
+    set_profile(1, VEL_ZERO_LATENCY, PRESS_POLY, THRESH_MED, SMOOTH_NONE, PRESP_HEAVY);
+    set_raw(45, PRESSURE_FULL_RAW);
+    set_raw(65, PRESSURE_FULL_RAW);
+    press(45, 60, 0, 0);
+    press(65, 72, 0, 0);
+    for (t = 1; t <= 60; t++)
+        poll(t);
+    i = last_of('P', USBSTANDALONE, 60);
+    CHECK(i >= 0);
+    CHECK_EQ(io_log[i].v, 0xFFFFFFFFu);
+    i = last_of('P', USBSTANDALONE, 72);
+    CHECK(i >= 0);
+    CHECK_EQ(io_log[i].v,
+             pad_pressure32(pad_pressure_response(PRESSURE_FULL_RAW, PRESSURE_START_MED, PRESP_HEAVY)));
+    release(45, 61);
+    release(65, 61);
+
+    /* pressure off on one side, channel pressure on the other */
+    setup(PRESS_POLY, 1);
+    pe_set_zone(top_half);
+    set_profile(0, VEL_ZERO_LATENCY, PRESS_OFF, THRESH_MED, SMOOTH_LIGHT, PRESP_HARD);
+    set_profile(1, VEL_ZERO_LATENCY, PRESS_CHANNEL, THRESH_MED, SMOOTH_LIGHT, PRESP_HARD);
+    set_raw(45, 3000);
+    set_raw(65, 3000);
+    press(45, 60, 0, 0);
+    press(65, 72, 0, 0);
+    for (t = 1; t <= 30; t++)
+        poll(t);
+    CHECK_EQ(count_kind('P', 0), 0);
+    CHECK(count_kind('C', 0) > 0);
+    release(45, 31);
+    release(65, 31);
+    pe_set_zone(NULL);
+}
+
+/* a Two-stage zone ignores pe_press; the other zone still plays from it */
+static void test_two_stage_zone_beside_zero_latency(void)
+{
+    uint32_t t;
+
+    setup(PRESS_POLY, 1);
+    pe_set_zone(top_half);
+    set_profile(0, VEL_ZERO_LATENCY, PRESS_POLY, THRESH_MED, SMOOTH_LIGHT, PRESP_HARD);
+    set_profile(1, VEL_TWO_STAGE, PRESS_POLY, THRESH_MED, SMOOTH_LIGHT, PRESP_HARD);
+    set_raw(45, 2500);
+    set_raw(65, 2500);
+    press(45, 60, 0, 0);
+    press(65, 72, 0, 0);
+    for (t = 1; t <= 5; t++)
+        poll(t);
+    CHECK(last_of('N', USBSTANDALONE, 60) >= 0);
+    CHECK(last_of('N', USBSTANDALONE, 72) < 0);
+    release(45, 6);
+    release(65, 6);
+    CHECK(last_of('F', USBSTANDALONE, 60) >= 0);
+    CHECK(last_of('F', USBSTANDALONE, 72) < 0);
+    pe_set_zone(NULL);
+}
+
 /* after pe_init the engine uses the Hard response: a reading that was full
  * on Linear is well short of it, and pe_set_response switches curves */
 static void test_engine_response_curve(void)
@@ -1005,6 +1111,8 @@ static void test_engine_response_curve(void)
 void test_pressure_all(void)
 {
     RUN(test_engine_response_curve);
+    RUN(test_zone_profiles_differ);
+    RUN(test_two_stage_zone_beside_zero_latency);
     RUN(test_poly_pressure_follows_raw);
     RUN(test_pressure_reaches_ends);
     RUN(test_pressure_rate_cap);

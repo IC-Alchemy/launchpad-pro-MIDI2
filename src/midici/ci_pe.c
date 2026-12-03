@@ -51,7 +51,19 @@ static const char RESOURCE_LIST[] =
 	"\"pressureResponse\":{\"title\":\"Pressure response\",\"type\":\"string\","
 	"\"enum\":[\"linear\",\"firm\",\"hard\",\"heavy\"]},"
 	"\"dinMirror\":{\"title\":\"Mirror pads to DIN\",\"type\":\"boolean\"},"
-	"\"channel\":{\"title\":\"MIDI channel\",\"type\":\"integer\",\"minimum\":1,\"maximum\":16}}}},"
+	"\"channel\":{\"title\":\"MIDI channel\",\"type\":\"integer\",\"minimum\":1,\"maximum\":16},"
+	"\"upperVelocityMode\":{\"title\":\"Second side velocity mode\",\"type\":\"string\","
+	"\"enum\":[\"peakWindow\",\"zeroLatency\",\"twoStage\",\"fixed\"]},"
+	"\"upperVelocityCurve\":{\"title\":\"Second side velocity curve\",\"type\":\"string\","
+	"\"enum\":[\"soft\",\"linear\",\"hard\"]},"
+	"\"upperPressureMode\":{\"title\":\"Second side pressure\",\"type\":\"string\","
+	"\"enum\":[\"poly\",\"channel\",\"off\"]},"
+	"\"upperPressureThreshold\":{\"title\":\"Second side pressure threshold\",\"type\":\"string\","
+	"\"enum\":[\"low\",\"med\",\"high\",\"instant\"]},"
+	"\"upperPressureSmoothing\":{\"title\":\"Second side pressure smoothing\",\"type\":\"string\","
+	"\"enum\":[\"none\",\"light\",\"medium\",\"heavy\"]},"
+	"\"upperPressureResponse\":{\"title\":\"Second side pressure response\",\"type\":\"string\","
+	"\"enum\":[\"linear\",\"firm\",\"hard\",\"heavy\"]}}}},"
 	"{\"resource\":\"X-ScaleList\",\"schema\":{\"title\":\"Scale names\",\"type\":\"array\","
 	"\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}}}}},"
 	"{\"resource\":\"X-TuningList\",\"schema\":{\"title\":\"Tunings\",\"type\":\"array\","
@@ -217,6 +229,18 @@ static void render_settings(uint8_t res, const struct settings *s, struct ci_jso
 		           s->pressure_response < PRESP_COUNT ? RESPONSES[s->pressure_response] : "", 1);
 		member_bool(o, "dinMirror", s->din_mirror);
 		member_int(o, "channel", s->channel + 1, 1);
+		member_str(o, "upperVelocityMode",
+		           s->upper_velocity_mode < 4 ? VEL_MODES[s->upper_velocity_mode] : "", 1);
+		member_str(o, "upperVelocityCurve",
+		           s->upper_velocity_curve < 3 ? CURVES[s->upper_velocity_curve] : "", 1);
+		member_str(o, "upperPressureMode",
+		           s->upper_pressure_mode < 3 ? PRESSURES[s->upper_pressure_mode] : "", 1);
+		member_str(o, "upperPressureThreshold",
+		           s->upper_pressure_threshold < THRESH_COUNT ? THRESHOLDS[s->upper_pressure_threshold] : "", 1);
+		member_str(o, "upperPressureSmoothing",
+		           s->upper_pressure_smoothing < 4 ? SMOOTHINGS[s->upper_pressure_smoothing] : "", 1);
+		member_str(o, "upperPressureResponse",
+		           s->upper_pressure_response < PRESP_COUNT ? RESPONSES[s->upper_pressure_response] : "", 1);
 	}
 	ci_json_raw(o, "}");
 }
@@ -441,6 +465,18 @@ uint16_t ci_pe_apply_set_mode(uint8_t res, const char *body, uint16_t len, struc
 				ok = set_bool(&m, &t.din_mirror);
 			else if (ci_json_key_is(&m, "channel"))
 				ok = set_int(&m, 1, 16, -1, &t.channel);
+			else if (ci_json_key_is(&m, "upperVelocityMode"))
+				ok = set_enum(&m, VEL_MODES, 4, &t.upper_velocity_mode);
+			else if (ci_json_key_is(&m, "upperVelocityCurve"))
+				ok = set_enum(&m, CURVES, 3, &t.upper_velocity_curve);
+			else if (ci_json_key_is(&m, "upperPressureMode"))
+				ok = set_enum(&m, PRESSURES, 3, &t.upper_pressure_mode);
+			else if (ci_json_key_is(&m, "upperPressureThreshold"))
+				ok = set_enum(&m, THRESHOLDS, THRESH_COUNT, &t.upper_pressure_threshold);
+			else if (ci_json_key_is(&m, "upperPressureSmoothing"))
+				ok = set_enum(&m, SMOOTHINGS, 4, &t.upper_pressure_smoothing);
+			else if (ci_json_key_is(&m, "upperPressureResponse"))
+				ok = set_enum(&m, RESPONSES, PRESP_COUNT, &t.upper_pressure_response);
 		}
 		if (!ok)
 			return CI_PE_STATUS_BAD_REQUEST;
@@ -481,7 +517,12 @@ uint8_t ci_pe_changed(const struct settings *a, const struct settings *b)
 	    a->pressure_mode != b->pressure_mode || a->pressure_threshold != b->pressure_threshold ||
 	    a->pressure_smoothing != b->pressure_smoothing ||
 	    a->pressure_response != b->pressure_response || a->din_mirror != b->din_mirror ||
-	    a->channel != b->channel)
+	    a->channel != b->channel || a->upper_velocity_mode != b->upper_velocity_mode ||
+	    a->upper_velocity_curve != b->upper_velocity_curve ||
+	    a->upper_pressure_mode != b->upper_pressure_mode ||
+	    a->upper_pressure_threshold != b->upper_pressure_threshold ||
+	    a->upper_pressure_smoothing != b->upper_pressure_smoothing ||
+	    a->upper_pressure_response != b->upper_pressure_response)
 		bits |= CI_PE_BIT(CI_PE_PLAY_OPTIONS);
 	if (a->palette != b->palette || a->split_mode != b->split_mode ||
 	    a->upper_palette != b->upper_palette || a->upper_channel != b->upper_channel)

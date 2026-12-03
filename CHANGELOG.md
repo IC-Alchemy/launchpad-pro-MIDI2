@@ -7,6 +7,20 @@ with 0, any release may change settings or MIDI behaviour.
 
 ## [Unreleased]
 
+### Added
+- Per-side play options in a split: each half has its own velocity mode and
+  curve and its own pressure mode, threshold, smoothing and response. On the
+  Options page, pads 78 (or 87 with a Y split) and 88 choose which half the
+  rows edit. Over MIDI-CI, `X-PlayOptions` gains `upperVelocityMode`,
+  `upperVelocityCurve`, `upperPressureMode`, `upperPressureThreshold`,
+  `upperPressureSmoothing` and `upperPressureResponse`.
+
+### Changed
+- The saved settings record is version 8 (32 bytes). A version 7 record loads
+  with both halves using the settings the grid had.
+- Property Exchange Set bodies can be up to 448 bytes (was 256), so a full
+  `X-PlayOptions` body fits.
+
 ## [0.10.0-alpha] - 2026-11-29
 
 ### Added
