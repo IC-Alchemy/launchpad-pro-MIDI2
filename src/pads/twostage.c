@@ -13,6 +13,7 @@ void ts_init(ts_engine *e)
 	u8 i;
 	e->last_ms = 0;
 	e->primed = 0;
+	e->last_dt_q8 = 0;
 	for (i = 0; i < 64; i++) {
 		e->pad[i].state = TS_IDLE;
 		e->pad[i].low_count = 0;
@@ -68,10 +69,13 @@ u32 ts_cross_q8(u32 last_ms, u32 span, u16 prev, u16 x, u16 level)
 	return M32(base + frac * span);	/* span <= 255: frac * span < 2^17 */
 }
 
-static u16 vel_between(u32 t1_q8, u32 t2_q8)
+static u16 vel_between(ts_engine *e, u32 t1_q8, u32 t2_q8)
 {
 	u32 d = M32(t2_q8 - t1_q8);	/* modular: survives the now_ms*256 wrap */
-	return ts_velocity(d > 0x80000000u ? 0 : d);
+	if (d > 0x80000000u)
+		d = 0;
+	e->last_dt_q8 = d;
+	return ts_velocity(d);
 }
 
 static void step(ts_engine *e, u8 ch, u16 x, u32 now_ms, u32 span, ts_note_fn fn, void *ctx)
@@ -91,7 +95,7 @@ static void step(ts_engine *e, u8 ch, u16 x, u32 now_ms, u32 span, ts_note_fn fn
 				u32 t2 = ts_cross_q8(last, span, prev, x, TS_T2);
 				p->state = TS_HELD;
 				p->low_count = 0;
-				fn(ctx, ch, 1, vel_between(t1, t2));
+				fn(ctx, ch, 1, vel_between(e, t1, t2));
 			} else {
 				p->state = TS_ARMED;
 				p->t1_q8 = t1;
@@ -112,10 +116,11 @@ static void step(ts_engine *e, u8 ch, u16 x, u32 now_ms, u32 span, ts_note_fn fn
 			u32 t2 = ts_cross_q8(last, span, prev, x, TS_T2);
 			p->state = TS_HELD;
 			p->low_count = 0;
-			fn(ctx, ch, 1, vel_between(p->t1_q8, t2));
+			fn(ctx, ch, 1, vel_between(e, p->t1_q8, t2));
 		} else if (x >= TS_T1 && M32(now_q8 - p->t1_q8) >= (u32)TS_TIMEOUT_MS * 256) {
 			p->state = TS_HELD;
 			p->low_count = 0;
+			e->last_dt_q8 = (u32)TS_TIMEOUT_MS * 256;
 			fn(ctx, ch, 1, ts_velocity((u32)TS_TIMEOUT_MS * 256));
 		}
 		break;

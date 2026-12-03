@@ -80,6 +80,14 @@ void pe_set_profile(uint8_t profile, const struct pe_profile *p);
 typedef uint8_t (*pe_zone_fn)(uint8_t pad);
 void pe_set_zone(pe_zone_fn fn);
 
+/* Velocity calibration: called once per pad hit, just before its Note On
+ * (also when the pad joins a note another pad already sounds, which sends
+ * none), with the raw reading and the settings the velocity came from
+ * (pads/hit_log.h). No hook (the default after pe_init, or NULL): nothing. */
+struct hit_record;
+typedef void (*pe_hit_fn)(const struct hit_record *r);
+void pe_set_hit(pe_hit_fn fn);
+
 /* Aftertouch smoothing, SMOOTH_* from instrument/settings.h (default
  * SMOOTH_LIGHT after pe_init): the one-pole low-pass on each held pad's raw
  * sample. Takes effect on the next pressure pass; held pads keep their

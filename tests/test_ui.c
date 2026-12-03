@@ -1486,8 +1486,36 @@ static void test_midici_preserves_tuning_and_options_controls(void)
 	CHECK_EQ(ui_settings()->pressure_threshold, THRESH_INSTANT);
 }
 
+static void test_velocity_log_sends_only_when_on(void)
+{
+	struct settings s;
+
+	setup_ci();
+	zero_latency(T0);
+	drain_ci_tx();
+	ADC_Max[pad_to_adcmax_slot(11)] = 600;
+	ui_pad(11, 100, T0 + 10);
+	ui_pad(11, 0, T0 + 20);
+	CHECK_EQ(midici_tx_pending(), 0);
+
+	s = *ui_settings();
+	CHECK_EQ(s.velocity_log, 0);
+	s.velocity_log = 1;
+	ui_apply_settings(&s, T0 + 30);
+	ui_pad(11, 100, T0 + 40);
+	ui_pad(11, 0, T0 + 50);
+	CHECK_EQ(midici_tx_pending(), 2); /* 12 bytes: two SysEx7 packets */
+	drain_ci_tx();
+
+	s.velocity_log = 0;
+	ui_apply_settings(&s, T0 + 60);
+	ui_pad(11, 100, T0 + 70);
+	CHECK_EQ(midici_tx_pending(), 0);
+}
+
 void test_ui_all(void)
 {
+	RUN(test_velocity_log_sends_only_when_on);
 	RUN(test_play_page_colours_default);
 	RUN(test_initial_draw_clears_unused_leds);
 	RUN(test_press_plays_mapped_note);

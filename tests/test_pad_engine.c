@@ -3,6 +3,8 @@
 #include "test.h"
 #include "pads/pad_engine.h"
 #include "pads/pad_velocity.h"
+#include "pads/hit_log.h"
+#include "pads/twostage.h"
 #include "instrument/settings.h"
 #include "stubs/io_stub.h"
 #include "app_defs.h"
@@ -878,8 +880,109 @@ static void test_ts_other_modes_unaffected_by_engine(void)
     CHECK_EQ(count_ev('F'), 1);
 }
 
+/* ---- calibration hook ---- */
+
+static struct hit_record hits[8];
+static int hit_n;
+
+static void on_hit(const struct hit_record *r)
+{
+    if (hit_n < 8)
+        hits[hit_n++] = *r;
+}
+
+static void test_hit_zero_latency_reports_reading(void)
+{
+    setup();
+    zero_latency();
+    hit_n = 0;
+    pe_set_hit(on_hit);
+    set_adcmax(45, 679);
+    pe_press(45, 64, 0, 0, 100);
+    CHECK_EQ(hit_n, 1);
+    CHECK_EQ(hits[0].pad, 45);
+    CHECK_EQ(hits[0].zone, 0);
+    CHECK_EQ(hits[0].velocity_mode, VEL_ZERO_LATENCY);
+    CHECK_EQ(hits[0].curve, CURVE_LINEAR);
+    CHECK_EQ(hits[0].raw, 679);
+    CHECK_EQ(hits[0].dt_q8, 0);
+    CHECK_EQ(hits[0].velocity, io_log[0].v);
+}
+
+static void test_hit_peak_window_reports_peak(void)
+{
+    uint32_t t = 1000;
+
+    setup();
+    hit_n = 0;
+    pe_set_hit(on_hit);
+    set_adcmax(45, 400);
+    pe_press(45, 64, 0, 0, t);
+    CHECK_EQ(hit_n, 0); /* not until the window closes */
+    set_raw(45, 3000);
+    pe_poll(t + 1);
+    set_raw(45, 1000);
+    pe_poll(t + 2);
+    pe_poll(t + 3);
+    CHECK_EQ(hit_n, 1);
+    CHECK_EQ(hits[0].velocity_mode, VEL_PEAK_WINDOW);
+    CHECK_EQ(hits[0].raw, 3000);
+    CHECK_EQ(hits[0].velocity, io_log[0].v);
+}
+
+static void test_hit_soft_hits_keep_their_reading(void)
+{
+    /* below where velocity starts every hit reads 1; the record keeps the
+     * reading apart */
+    setup();
+    zero_latency();
+    hit_n = 0;
+    pe_set_hit(on_hit);
+    set_adcmax(45, 30);
+    pe_press(45, 64, 0, 0, 100);
+    pe_release(45, 110);
+    set_adcmax(46, 90);
+    pe_press(46, 65, 0, 0, 120);
+    CHECK_EQ(hit_n, 2);
+    CHECK_EQ(hits[0].velocity, 1);
+    CHECK_EQ(hits[1].velocity, 1);
+    CHECK_EQ(hits[0].raw, 30);
+    CHECK_EQ(hits[1].raw, 90);
+}
+
+static void test_hit_two_stage_reports_time(void)
+{
+    two_stage_setup();
+    hit_n = 0;
+    pe_set_hit(on_hit);
+    ramp(45, 0, 700, 60); /* 120 -> 480 in 6 ms of 60-count steps */
+    CHECK_EQ(hit_n, 1);
+    CHECK_EQ(hits[0].velocity_mode, VEL_TWO_STAGE);
+    CHECK_EQ(hits[0].pad, 45);
+    CHECK(hits[0].dt_q8 >= 5 * 256 && hits[0].dt_q8 <= 7 * 256);
+    CHECK(hits[0].raw >= 480);
+    CHECK_EQ(hits[0].velocity, io_log[0].v);
+    CHECK_EQ(hits[0].velocity, pad_curve(ts_velocity(hits[0].dt_q8), CURVE_LINEAR));
+}
+
+static void test_hit_no_hook_no_calls(void)
+{
+    setup();
+    zero_latency();
+    hit_n = 0;
+    set_adcmax(45, 679);
+    pe_press(45, 64, 0, 0, 100);
+    CHECK_EQ(hit_n, 0);
+    CHECK_EQ(io_n, 1);
+}
+
 void test_pad_engine_all(void)
 {
+    RUN(test_hit_zero_latency_reports_reading);
+    RUN(test_hit_peak_window_reports_peak);
+    RUN(test_hit_soft_hits_keep_their_reading);
+    RUN(test_hit_two_stage_reports_time);
+    RUN(test_hit_no_hook_no_calls);
     RUN(test_zero_latency_note_on_at_press);
     RUN(test_peak_window_waits_and_takes_max);
     RUN(test_peak_window_uses_12bit_peak);

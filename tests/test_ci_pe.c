@@ -227,6 +227,7 @@ static void test_pe_settings_round_trip(void)
 		s.upper_pressure_threshold = (uint8_t)((v + 3) % THRESH_COUNT);
 		s.upper_pressure_smoothing = (uint8_t)((v + 1) % 4);
 		s.upper_pressure_response = (uint8_t)((v + 2) % PRESP_COUNT);
+		s.velocity_log = (uint8_t)((v >> 2) & 1);
 		CHECK(settings_valid(&s));
 
 		settings_defaults(&t);
@@ -269,7 +270,12 @@ static void test_pe_settings_round_trip(void)
 	CHECK(strstr(buf, "\"upperVelocityMode\":\"peakWindow\"") != 0);
 	s.upper_pressure_response = PRESP_HEAVY;
 	render(CI_PE_PLAY_OPTIONS, &s, "", buf, sizeof buf);
-	CHECK(strstr(buf, "\"upperPressureResponse\":\"heavy\"}") != 0);
+	CHECK(strstr(buf, "\"upperPressureResponse\":\"heavy\",") != 0);
+	/* the calibration log comes last, off by default */
+	CHECK(strstr(buf, "\"velocityLog\":false}") != 0);
+	s.velocity_log = 1;
+	render(CI_PE_PLAY_OPTIONS, &s, "", buf, sizeof buf);
+	CHECK(strstr(buf, "\"velocityLog\":true}") != 0);
 }
 
 static void test_pe_set_rules(void)
@@ -295,6 +301,15 @@ static void test_pe_set_rules(void)
 	CHECK_EQ(s.pressure_threshold, THRESH_INSTANT);
 	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"pressureThreshold\":\"med\"}", &s), CI_PE_STATUS_OK);
 	CHECK_EQ(s.pressure_threshold, THRESH_MED);
+
+	/* the velocity calibration log switches on and off, and counts as a
+	 * play options change for subscribers */
+	before = s;
+	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"velocityLog\":true}", &s), CI_PE_STATUS_OK);
+	CHECK_EQ(s.velocity_log, 1);
+	CHECK(ci_pe_changed(&before, &s) & CI_PE_BIT(CI_PE_PLAY_OPTIONS));
+	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"velocityLog\":false}", &s), CI_PE_STATUS_OK);
+	CHECK_EQ(s.velocity_log, 0);
 
 	/* the second side is set on its own, leaving the first side alone */
 	before = s;

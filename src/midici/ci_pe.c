@@ -63,7 +63,8 @@ static const char RESOURCE_LIST[] =
 	"\"upperPressureSmoothing\":{\"title\":\"Second side pressure smoothing\",\"type\":\"string\","
 	"\"enum\":[\"none\",\"light\",\"medium\",\"heavy\"]},"
 	"\"upperPressureResponse\":{\"title\":\"Second side pressure response\",\"type\":\"string\","
-	"\"enum\":[\"linear\",\"firm\",\"hard\",\"heavy\"]}}}},"
+	"\"enum\":[\"linear\",\"firm\",\"hard\",\"heavy\"]},"
+	"\"velocityLog\":{\"title\":\"Velocity calibration log (off at power-up)\",\"type\":\"boolean\"}}}},"
 	"{\"resource\":\"X-ScaleList\",\"schema\":{\"title\":\"Scale names\",\"type\":\"array\","
 	"\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}}}}},"
 	"{\"resource\":\"X-TuningList\",\"schema\":{\"title\":\"Tunings\",\"type\":\"array\","
@@ -241,6 +242,7 @@ static void render_settings(uint8_t res, const struct settings *s, struct ci_jso
 		           s->upper_pressure_smoothing < 4 ? SMOOTHINGS[s->upper_pressure_smoothing] : "", 1);
 		member_str(o, "upperPressureResponse",
 		           s->upper_pressure_response < PRESP_COUNT ? RESPONSES[s->upper_pressure_response] : "", 1);
+		member_bool(o, "velocityLog", s->velocity_log);
 	}
 	ci_json_raw(o, "}");
 }
@@ -463,6 +465,8 @@ uint16_t ci_pe_apply_set_mode(uint8_t res, const char *body, uint16_t len, struc
 				ok = set_enum(&m, RESPONSES, PRESP_COUNT, &t.pressure_response);
 			else if (ci_json_key_is(&m, "dinMirror"))
 				ok = set_bool(&m, &t.din_mirror);
+			else if (ci_json_key_is(&m, "velocityLog"))
+				ok = set_bool(&m, &t.velocity_log);
 			else if (ci_json_key_is(&m, "channel"))
 				ok = set_int(&m, 1, 16, -1, &t.channel);
 			else if (ci_json_key_is(&m, "upperVelocityMode"))
@@ -517,6 +521,7 @@ uint8_t ci_pe_changed(const struct settings *a, const struct settings *b)
 	    a->pressure_mode != b->pressure_mode || a->pressure_threshold != b->pressure_threshold ||
 	    a->pressure_smoothing != b->pressure_smoothing ||
 	    a->pressure_response != b->pressure_response || a->din_mirror != b->din_mirror ||
+	    a->velocity_log != b->velocity_log ||
 	    a->channel != b->channel || a->upper_velocity_mode != b->upper_velocity_mode ||
 	    a->upper_velocity_curve != b->upper_velocity_curve ||
 	    a->upper_pressure_mode != b->upper_pressure_mode ||

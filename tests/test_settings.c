@@ -483,8 +483,25 @@ static void test_save_quiet_across_wrap(void)
 	CHECK_EQ(io_flash_writes, 1);
 }
 
+static void test_velocity_log_is_never_saved(void)
+{
+	struct settings s, t;
+	uint8_t rec[SETTINGS_RECORD_LEN];
+
+	settings_defaults(&s);
+	CHECK_EQ(s.velocity_log, 0);
+	s.velocity_log = 1;
+	CHECK(settings_valid(&s));
+	settings_encode(&s, rec);
+	CHECK_EQ(settings_decode(rec, &t), 1);
+	CHECK_EQ(t.velocity_log, 0);
+	s.velocity_log = 2;
+	CHECK(!settings_valid(&s));
+}
+
 void test_settings_all(void)
 {
+	RUN(test_velocity_log_is_never_saved);
 	RUN(test_defaults_valid);
 	RUN(test_record_round_trip);
 	RUN(test_velocity_mode_range);
