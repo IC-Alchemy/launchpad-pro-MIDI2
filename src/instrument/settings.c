@@ -134,7 +134,7 @@ void settings_encode(const struct settings *s, uint8_t out[SETTINGS_RECORD_LEN])
 	out[1] = 'P';
 	out[2] = 'M';
 	out[3] = '2';
-	out[4] = 8;
+	out[4] = 9;
 	to_bytes(s, out + 5);
 	for (i = 0; i < SETTINGS_RECORD_LEN - 1; i++)
 		sum = (uint8_t)(sum + out[i]);
@@ -149,7 +149,7 @@ uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *
 
 	if (in[0] != 'L' || in[1] != 'P' || in[2] != 'M' || in[3] != '2')
 		return 0;
-	if (in[4] == 8)
+	if (in[4] == 8 || in[4] == 9)
 		len = SETTINGS_RECORD_LEN;
 	else if (in[4] == 7)
 		len = SETTINGS_RECORD_V7_LEN;
@@ -217,11 +217,11 @@ uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *
 		copy_to_upper(&t);
 	}
 	if (in[4] < 6) {
-		/* Versions 1–5 stored the previous scale table's indices. */
+		/* Versions 1–5 stored the first scale table's indices. */
 		static const uint8_t old_scales[] = {
 			13, SCALE_HARMONIC_MINOR, 14, 0xFF, 0xFF, 0xFF,
 			SCALE_PHRYGIAN_DOMINANT, 0xFF, 0xFF, 0xFF, 12, 0xFF,
-			0xFF, SCALE_PHRYGIAN_DOMINANT, 0xFF, 22, 23, 24,
+			0xFF, SCALE_PHRYGIAN_DOMINANT, SCALE_LYDIAN_DOMINANT, 23, 24, 25,
 		};
 
 		if (t.scale >= 61)
@@ -233,6 +233,13 @@ uint8_t settings_decode(const uint8_t in[SETTINGS_RECORD_LEN], struct settings *
 			if (t.scale == 0xFF)
 				t.scale = settings_scale_for(t.tuning, t.scale);
 		}
+	} else if (in[4] < 9) {
+		/* Versions 6–8 had no Lydian Dominant: the scales from its
+		 * place on sat one lower. */
+		if (t.scale >= SCALE_COUNT - 1)
+			return 0;
+		if (t.scale >= SCALE_LYDIAN_DOMINANT)
+			t.scale++;
 	}
 	if (!settings_valid(&t))
 		return 0;

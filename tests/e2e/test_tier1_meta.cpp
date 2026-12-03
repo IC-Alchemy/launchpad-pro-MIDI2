@@ -65,7 +65,7 @@ E2E_TEST(1, "T1-F0-01", "Mixed C99/C++20 extern C ABI, identity/PE resources, an
 }
 
 E2E_TEST(1, "T1-F0-02", "Baseline scales module SCALES table, pitch mapping, and role colors") {
-	E2E_CHECK_EQ(SCALE_COUNT, 56);
+	E2E_CHECK_EQ(SCALE_COUNT, 57);
 	E2E_CHECK(std::strcmp(SCALES[0].name, "Major") == 0);
 	E2E_CHECK_EQ(SCALES[0].n, 7u);
 	E2E_CHECK(std::strcmp(SCALES[11].name, "Guitar Minor Pentatonic") == 0);
