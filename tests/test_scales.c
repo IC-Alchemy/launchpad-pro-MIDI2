@@ -138,9 +138,24 @@ static void test_scale_table_sane(void)
 		CHECK(s->steps[s->n - 1] < (s->degrees ? s->degrees : 12));
 	}
 	CHECK(strcmp(SCALES[0].name, "Major") == 0);
-	CHECK(strcmp(SCALES[24].name, "Todi Thaat") == 0);
+	CHECK(strcmp(SCALES[25].name, "Todi Thaat") == 0);
 	CHECK(strcmp(SCALES[SCALE_CHROMATIC].name, "Chromatic") == 0);
 	CHECK(strcmp(SCALES[SCALE_ALL_DEGREES].name, "All Degrees") == 0);
+}
+
+static void test_lydian_dominant(void)
+{
+	static const uint8_t steps[] = {0, 2, 4, 6, 7, 9, 10};
+	const struct scale_def *s = &SCALES[SCALE_LYDIAN_DOMINANT];
+	int i;
+
+	/* Alembic finds it by this exact name */
+	CHECK(strcmp(s->name, "Lydian Dominant") == 0);
+	CHECK(strcmp(SCALES[SCALE_LYDIAN_DOMINANT - 1].name, "Melodic Minor") == 0);
+	CHECK_EQ(s->n, 7);
+	CHECK_EQ(s->degrees, 0);
+	for (i = 0; i < 7; i++)
+		CHECK_EQ(s->steps[i], steps[i]);
 }
 
 static void test_harmonic_minor_modes(void)
@@ -172,5 +187,6 @@ void test_scales_all(void)
 	RUN(test_roles);
 	RUN(test_roles_follow_the_scale_steps);
 	RUN(test_scale_table_sane);
+	RUN(test_lydian_dominant);
 	RUN(test_harmonic_minor_modes);
 }

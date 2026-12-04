@@ -48,8 +48,10 @@ struct settings {
 /* Record: 'LPM2', version, 12 one-byte fields, tuning, A4 (low byte first),
  * palette, split mode, upper palette, upper channel, pressure response, the
  * six upper velocity and aftertouch fields (in struct order), checksum.
- * Version 7 (26 bytes) had no upper velocity or aftertouch: they decode as
- * copies of the lower ones, as from every older version. Versions 5 and 6
+ * Version 8 (32 bytes) predates Lydian Dominant: its scale indices from 15
+ * on sit one lower, as in versions 6 and 7. Version 7 (26 bytes) had no
+ * upper velocity or aftertouch: they decode as copies of the lower ones, as
+ * from every older version. Versions 5 and 6
  * (25 bytes) had no pressure response; version 4
  * also had a boolean split and eight palette IDs. Version 3 (21
  * bytes) had no surface fields, version 2 (18 bytes) no tuning or A4 either,
