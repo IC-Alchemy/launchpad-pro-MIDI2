@@ -10,6 +10,7 @@
 #include "app.h"
 #include "midi2.h"
 #include "platform/pads.h"
+#include "platform/pad_scan.h"
 
 u16 ADC_Max[64];
 u16 PadCalibration[4] = {256, 1023, 512, 769};
@@ -93,6 +94,17 @@ int midici_send_sysex(uint8_t group, const uint8_t *data, uint16_t len)
 	(void)group;
 	(void)data;
 	(void)len;
+	return 0;
+}
+
+/* the pads are read by the simulator, not the vendor ADC scan */
+void pad_scan_set_speed(uint8_t speed)
+{
+	(void)speed;
+}
+
+uint32_t pad_scan_frames(void)
+{
 	return 0;
 }
 

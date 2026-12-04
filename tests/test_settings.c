@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
 /* SPDX-FileCopyrightText: 2026 IC Alchemy */
 #include "test.h"
+#include "pads/scan_speed.h"
 #include "instrument/settings.h"
 #include "instrument/palette.h"
 #include "scales/scales.h"
@@ -559,9 +560,26 @@ static void test_velocity_log_is_never_saved(void)
 	CHECK(!settings_valid(&s));
 }
 
+static void test_scan_speed_is_never_saved(void)
+{
+	struct settings s, t;
+	uint8_t rec[SETTINGS_RECORD_LEN];
+
+	settings_defaults(&s);
+	CHECK_EQ(s.scan_speed, SCAN_STOCK);
+	s.scan_speed = SCAN_FASTEST;
+	CHECK(settings_valid(&s));
+	settings_encode(&s, rec);
+	CHECK_EQ(settings_decode(rec, &t), 1);
+	CHECK_EQ(t.scan_speed, SCAN_STOCK);
+	s.scan_speed = SCAN_COUNT;
+	CHECK(!settings_valid(&s));
+}
+
 void test_settings_all(void)
 {
 	RUN(test_velocity_log_is_never_saved);
+	RUN(test_scan_speed_is_never_saved);
 	RUN(test_defaults_valid);
 	RUN(test_record_round_trip);
 	RUN(test_velocity_mode_range);

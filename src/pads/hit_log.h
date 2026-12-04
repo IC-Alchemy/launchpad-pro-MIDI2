@@ -55,4 +55,20 @@ uint8_t hit_log_encode(const struct hit_record *r, uint8_t seq, uint8_t out[HIT_
  * if in is a hit record (ID and tag match, len == HIT_LOG_LEN), else 0. */
 uint8_t hit_log_decode(const uint8_t *in, uint16_t len, struct hit_record *r, uint8_t *seq);
 
+/* Pad scan rate record, sent about once a second while velocityLog is on, so
+ * the log shows how often the pads were really read at each padScan setting
+ * (pads/scan_speed.h). Without F0/F7, SCAN_LOG_LEN bytes:
+ *   0  0x7D
+ *   1  0x57  'W': this record
+ *   2  speed the padScan setting in use (SCAN_*)
+ *   3  rate  2 bytes, 14 bits, high 7 first: complete passes over the 64
+ *            pads in the last second (16383 or more reads 16383) */
+#define SCAN_LOG_LEN 5
+#define SCAN_LOG_TAG 0x57
+
+uint8_t scan_log_encode(uint8_t speed, uint32_t passes_per_s, uint8_t out[SCAN_LOG_LEN]);
+
+/* 1 and *speed, *passes_per_s filled if in is a scan record, else 0 */
+uint8_t scan_log_decode(const uint8_t *in, uint16_t len, uint8_t *speed, uint16_t *passes_per_s);
+
 #endif

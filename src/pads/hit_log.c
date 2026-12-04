@@ -36,3 +36,24 @@ uint8_t hit_log_decode(const uint8_t *in, uint16_t len, struct hit_record *r, ui
 	r->velocity = (uint16_t)(((uint16_t)(in[9] & 3) << 14) | (in[10] << 7) | in[11]);
 	return 1;
 }
+
+uint8_t scan_log_encode(uint8_t speed, uint32_t passes_per_s, uint8_t out[SCAN_LOG_LEN])
+{
+	uint16_t r = passes_per_s > 0x3FFF ? 0x3FFF : (uint16_t)passes_per_s;
+
+	out[0] = HIT_LOG_ID;
+	out[1] = SCAN_LOG_TAG;
+	out[2] = (uint8_t)(speed & 0x7F);
+	out[3] = (uint8_t)(r >> 7);
+	out[4] = (uint8_t)(r & 0x7F);
+	return SCAN_LOG_LEN;
+}
+
+uint8_t scan_log_decode(const uint8_t *in, uint16_t len, uint8_t *speed, uint16_t *passes_per_s)
+{
+	if (len != SCAN_LOG_LEN || in[0] != HIT_LOG_ID || in[1] != SCAN_LOG_TAG)
+		return 0;
+	*speed = in[2];
+	*passes_per_s = (uint16_t)((in[3] << 7) | in[4]);
+	return 1;
+}

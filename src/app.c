@@ -42,6 +42,8 @@
 #include "midici/responder.h"
 #include "pads/pad_engine.h"
 #include "platform/pads.h"
+#include "platform/pad_scan.h"
+#include "pads/hit_log.h"
 
 //______________________________________________________________________________
 //
@@ -80,11 +82,35 @@ static void pe_apply_settings(const struct settings *s)
     ui_apply_settings(s, g_ms);
 }
 
+// Pad scan speed (padScan, a test setting) and, while the velocity log is on,
+// how many passes over the pads the library really made each second.
+static void pad_scan_poll(void)
+{
+    static uint32_t since_ms, since_frames;
+    const struct settings *s = ui_settings();
+    uint32_t now = g_ms;
+
+    pad_scan_set_speed(s->scan_speed);
+    if (now - since_ms >= 1000)
+    {
+        uint32_t frames = pad_scan_frames();
+        // 32-bit: no libgcc in the link, and a few thousand passes * 1000 fits
+        uint32_t per_s = (frames - since_frames) * 1000u / (now - since_ms);
+        uint8_t msg[SCAN_LOG_LEN];
+
+        if (s->velocity_log)
+            midici_send_sysex(0, msg, scan_log_encode(s->scan_speed, per_s, msg));
+        since_ms = now;
+        since_frames = frames;
+    }
+}
+
 static void main_loop(void)
 {
     check_transport();
     midici_tick(g_ms);
     ui_poll(g_ms);
+    pad_scan_poll();
 }
 
 //______________________________________________________________________________

@@ -3,6 +3,7 @@
 /* MIDI-CI Property Exchange: the JSON writer and reader, and the resources. */
 #include <stdlib.h>
 #include "test.h"
+#include "pads/scan_speed.h"
 #include "midici/ci_json.h"
 #include "midici/ci_pe.h"
 #include "instrument/palette.h"
@@ -228,6 +229,7 @@ static void test_pe_settings_round_trip(void)
 		s.upper_pressure_smoothing = (uint8_t)((v + 1) % 4);
 		s.upper_pressure_response = (uint8_t)((v + 2) % PRESP_COUNT);
 		s.velocity_log = (uint8_t)((v >> 2) & 1);
+		s.scan_speed = (uint8_t)(v % SCAN_COUNT);
 		CHECK(settings_valid(&s));
 
 		settings_defaults(&t);
@@ -271,11 +273,13 @@ static void test_pe_settings_round_trip(void)
 	s.upper_pressure_response = PRESP_HEAVY;
 	render(CI_PE_PLAY_OPTIONS, &s, "", buf, sizeof buf);
 	CHECK(strstr(buf, "\"upperPressureResponse\":\"heavy\",") != 0);
-	/* the calibration log comes last, off by default */
-	CHECK(strstr(buf, "\"velocityLog\":false}") != 0);
+	/* the calibration log and the pad scan speed come last, off and stock
+	 * by default */
+	CHECK(strstr(buf, "\"velocityLog\":false,\"padScan\":\"stock\"}") != 0);
 	s.velocity_log = 1;
+	s.scan_speed = SCAN_FASTEST;
 	render(CI_PE_PLAY_OPTIONS, &s, "", buf, sizeof buf);
-	CHECK(strstr(buf, "\"velocityLog\":true}") != 0);
+	CHECK(strstr(buf, "\"velocityLog\":true,\"padScan\":\"fastest\"}") != 0);
 }
 
 static void test_pe_set_rules(void)
@@ -310,6 +314,16 @@ static void test_pe_set_rules(void)
 	CHECK(ci_pe_changed(&before, &s) & CI_PE_BIT(CI_PE_PLAY_OPTIONS));
 	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"velocityLog\":false}", &s), CI_PE_STATUS_OK);
 	CHECK_EQ(s.velocity_log, 0);
+
+	/* so does the pad scan speed; an unknown speed is refused */
+	before = s;
+	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"padScan\":\"faster\"}", &s), CI_PE_STATUS_OK);
+	CHECK_EQ(s.scan_speed, SCAN_FASTER);
+	CHECK(ci_pe_changed(&before, &s) & CI_PE_BIT(CI_PE_PLAY_OPTIONS));
+	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"padScan\":\"ludicrous\"}", &s), CI_PE_STATUS_BAD_REQUEST);
+	CHECK_EQ(s.scan_speed, SCAN_FASTER);
+	CHECK_EQ(apply(CI_PE_PLAY_OPTIONS, "{\"padScan\":\"stock\"}", &s), CI_PE_STATUS_OK);
+	CHECK_EQ(s.scan_speed, SCAN_STOCK);
 
 	/* the second side is set on its own, leaving the first side alone */
 	before = s;
