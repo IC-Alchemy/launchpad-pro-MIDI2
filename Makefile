@@ -23,7 +23,7 @@ OBJECTS = $(addprefix $(BUILDDIR)/, $(addsuffix .o, $(basename $(SOURCES) $(FW_S
 
 # host simulator: the app plus stand-ins for the hal and midi2 API
 SIM_SOURCES = $(TOOLS)/simulator.c $(TOOLS)/sim_midi2.c $(SOURCES) src/ump/ump_codec.c src/pads/pad_velocity.c \
-	src/scales/scales.c src/scales/tuning.c src/scales/tuning_data.c src/instrument/settings.c src/instrument/palette.c src/instrument/ui.c src/instrument/io_hal.c src/pads/pad_engine.c src/pads/twostage.c src/pads/hit_log.c
+	src/scales/scales.c src/scales/tuning.c src/scales/tuning_data.c src/instrument/settings.c src/instrument/palette.c src/instrument/ui.c src/instrument/io_hal.c src/pads/pad_engine.c src/pads/twostage.c src/pads/hit_log.c src/pads/scan_speed.c
 
 ifeq ($(OS),Windows_NT)
   EXE = .exe
@@ -61,6 +61,7 @@ TEST_SOURCES += tests/test_usb_data.c
 TEST_SOURCES += tests/test_pad_velocity.c src/pads/pad_velocity.c
 TEST_SOURCES += tests/test_scales.c tests/test_tuning.c src/scales/scales.c src/scales/tuning.c src/scales/tuning_data.c
 TEST_SOURCES += tests/test_settings.c src/instrument/settings.c tests/stubs/io_stub.c
+TEST_SOURCES += tests/test_scan_speed.c src/pads/scan_speed.c
 TEST_SOURCES += tests/test_pad_engine.c src/pads/pad_engine.c src/pads/hit_log.c tests/test_hit_log.c
 TEST_SOURCES += tests/test_pressure.c
 TEST_SOURCES += tests/test_ui.c src/instrument/ui.c src/instrument/palette.c tests/test_palette.c
@@ -92,6 +93,8 @@ LDSCRIPT = stm32_flash.ld
 
 LDFLAGS += -T$(LDSCRIPT) -u _start -u _Minimum_Stack_Size  -mcpu=cortex-m3 -mthumb -specs=nano.specs -specs=nosys.specs -nostdlib -Wl,-static -N -nostartfiles -Wl,--gc-sections
 LDFLAGS += -Wl,--wrap=hal_send_midi,--wrap=hal_send_sysex,--wrap=usbmidi_poll,--wrap=midi_flush_windows_buffer,--wrap=midi_parsers_poll,--wrap=midi_parsers_init
+# pad scan speed test setting (src/platform/pad_scan.c)
+LDFLAGS += -Wl,--wrap=DMA_ClearFlag,--wrap=surface_1khz
 
 HAS_LIBINTELHEX := $(wildcard $(TOOLS)/libintelhex/include/intelhex.h)
 

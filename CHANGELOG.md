@@ -22,6 +22,15 @@ with 0, any release may change settings or MIDI behaviour.
   such as Alembic's Monitor page, can refit the velocity mapping from real
   playing; `tools/velocity_log.py` decodes the records from an Alembic
   log file. Off at every power-up and never saved.
+- A pad scan speed test: the `X-PlayOptions` member `padScan` reads the pads
+  faster than the vendor library does (about every 3 ms). `continuous` starts
+  each pass over the 64 pads as soon as the last one ends; `fast`, `faster`
+  and `fastest` also shorten the ADC sample time (55.5, 28.5 and 13.5 cycles
+  instead of 239.5), for passes of roughly 0.9, 0.65 and 0.5 ms. While
+  `velocityLog` is on, a 5-byte record (ID `7D 57`) reports the passes made
+  each second, and `tools/velocity_log.py` shows them. Untested on hardware:
+  short sample times may read low or let pads bleed into each other. Stock at
+  every power-up and never saved.
 
 ### Changed
 - The saved settings record is version 8 (32 bytes). A version 7 record loads

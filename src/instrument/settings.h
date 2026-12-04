@@ -43,6 +43,9 @@ struct settings {
 	/* Velocity calibration log (pads/hit_log.h), 0 or 1. Not in the record:
 	 * off at every power-up and never saved. */
 	uint8_t velocity_log;
+	/* Pad scan speed (pads/scan_speed.h SCAN_*), a test setting. Not in the
+	 * record either: stock at every power-up and never saved. */
+	uint8_t scan_speed;
 };
 
 /* Record: 'LPM2', version, 12 one-byte fields, tuning, A4 (low byte first),

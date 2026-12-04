@@ -65,9 +65,35 @@ static void test_hit_log_rejects_other_sysex(void)
 	CHECK(HIT_LOG_LEN < 13);
 }
 
+static void test_scan_log_round_trip(void)
+{
+	uint8_t msg[SCAN_LOG_LEN];
+	uint8_t speed = 0;
+	uint16_t rate = 0;
+	struct hit_record r;
+	uint8_t seq;
+	int i;
+
+	CHECK_EQ(scan_log_encode(4, 2093, msg), SCAN_LOG_LEN);
+	CHECK_EQ(msg[0], 0x7D);
+	CHECK_EQ(msg[1], 0x57);
+	for (i = 0; i < SCAN_LOG_LEN; i++)
+		CHECK(msg[i] < 0x80);
+	CHECK_EQ(scan_log_decode(msg, SCAN_LOG_LEN, &speed, &rate), 1);
+	CHECK_EQ(speed, 4);
+	CHECK_EQ(rate, 2093);
+	/* clamps, and is never mistaken for a hit record */
+	scan_log_encode(0, 100000, msg);
+	CHECK_EQ(scan_log_decode(msg, SCAN_LOG_LEN, &speed, &rate), 1);
+	CHECK_EQ(rate, 16383);
+	CHECK_EQ(hit_log_decode(msg, SCAN_LOG_LEN, &r, &seq), 0);
+	CHECK_EQ(scan_log_decode(msg, SCAN_LOG_LEN - 1, &speed, &rate), 0);
+}
+
 void test_hit_log_all(void)
 {
 	RUN(test_hit_log_round_trip);
 	RUN(test_hit_log_clamps_and_extremes);
 	RUN(test_hit_log_rejects_other_sysex);
+	RUN(test_scan_log_round_trip);
 }

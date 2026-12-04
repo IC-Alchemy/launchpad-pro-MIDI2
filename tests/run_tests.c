@@ -21,6 +21,7 @@ void test_pad_velocity_all(void);
 void test_scales_all(void);
 void test_tuning_all(void);
 void test_settings_all(void);
+void test_scan_speed_all(void);
 void test_pad_engine_all(void);
 void test_hit_log_all(void);
 void test_pressure_all(void);
@@ -46,6 +47,7 @@ int main(void)
 	test_scales_all();
 	test_tuning_all();
 	test_settings_all();
+	test_scan_speed_all();
 	test_pad_engine_all();
 	test_hit_log_all();
 	test_pressure_all();

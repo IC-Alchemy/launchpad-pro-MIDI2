@@ -6,6 +6,7 @@
  */
 #include "midici/ci_pe.h"
 #include "midici/ci_identity.h"
+#include "pads/scan_speed.h"
 #include "scales/scales.h"
 #include "scales/tuning.h"
 #include "instrument/palette.h"
@@ -64,7 +65,9 @@ static const char RESOURCE_LIST[] =
 	"\"enum\":[\"none\",\"light\",\"medium\",\"heavy\"]},"
 	"\"upperPressureResponse\":{\"title\":\"Second side pressure response\",\"type\":\"string\","
 	"\"enum\":[\"linear\",\"firm\",\"hard\",\"heavy\"]},"
-	"\"velocityLog\":{\"title\":\"Velocity calibration log (off at power-up)\",\"type\":\"boolean\"}}}},"
+	"\"velocityLog\":{\"title\":\"Velocity calibration log (off at power-up)\",\"type\":\"boolean\"},"
+	"\"padScan\":{\"title\":\"Pad scan speed (test, stock at power-up)\",\"type\":\"string\","
+	"\"enum\":[\"stock\",\"continuous\",\"fast\",\"faster\",\"fastest\"]}}}},"
 	"{\"resource\":\"X-ScaleList\",\"schema\":{\"title\":\"Scale names\",\"type\":\"array\","
 	"\"items\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}}}}},"
 	"{\"resource\":\"X-TuningList\",\"schema\":{\"title\":\"Tunings\",\"type\":\"array\","
@@ -90,6 +93,7 @@ static const char *const PRESSURES[3] = {"poly", "channel", "off"};
 static const char *const THRESHOLDS[THRESH_COUNT] = {"low", "med", "high", "instant"};
 static const char *const SMOOTHINGS[4] = {"none", "light", "medium", "heavy"};
 static const char *const RESPONSES[PRESP_COUNT] = {"linear", "firm", "hard", "heavy"};
+static const char *const SCAN_SPEEDS[SCAN_COUNT] = {"stock", "continuous", "fast", "faster", "fastest"};
 static const char *const SPLIT_MODES[SPLIT_COUNT] = {
 	[SPLIT_OFF] = "off", [SPLIT_X] = "x", [SPLIT_Y] = "y",
 };
@@ -243,6 +247,7 @@ static void render_settings(uint8_t res, const struct settings *s, struct ci_jso
 		member_str(o, "upperPressureResponse",
 		           s->upper_pressure_response < PRESP_COUNT ? RESPONSES[s->upper_pressure_response] : "", 1);
 		member_bool(o, "velocityLog", s->velocity_log);
+		member_str(o, "padScan", s->scan_speed < SCAN_COUNT ? SCAN_SPEEDS[s->scan_speed] : "", 1);
 	}
 	ci_json_raw(o, "}");
 }
@@ -467,6 +472,8 @@ uint16_t ci_pe_apply_set_mode(uint8_t res, const char *body, uint16_t len, struc
 				ok = set_bool(&m, &t.din_mirror);
 			else if (ci_json_key_is(&m, "velocityLog"))
 				ok = set_bool(&m, &t.velocity_log);
+			else if (ci_json_key_is(&m, "padScan"))
+				ok = set_enum(&m, SCAN_SPEEDS, SCAN_COUNT, &t.scan_speed);
 			else if (ci_json_key_is(&m, "channel"))
 				ok = set_int(&m, 1, 16, -1, &t.channel);
 			else if (ci_json_key_is(&m, "upperVelocityMode"))
@@ -521,7 +528,7 @@ uint8_t ci_pe_changed(const struct settings *a, const struct settings *b)
 	    a->pressure_mode != b->pressure_mode || a->pressure_threshold != b->pressure_threshold ||
 	    a->pressure_smoothing != b->pressure_smoothing ||
 	    a->pressure_response != b->pressure_response || a->din_mirror != b->din_mirror ||
-	    a->velocity_log != b->velocity_log ||
+	    a->velocity_log != b->velocity_log || a->scan_speed != b->scan_speed ||
 	    a->channel != b->channel || a->upper_velocity_mode != b->upper_velocity_mode ||
 	    a->upper_velocity_curve != b->upper_velocity_curve ||
 	    a->upper_pressure_mode != b->upper_pressure_mode ||
