@@ -10,13 +10,13 @@ It targets Windows MIDI Services. On hosts without MIDI 2.0 it shows up as a pla
 
 | Stage | What | Status |
 |---|---|---|
-| 1 | USB MIDI 2.0 transport: new descriptors (alt 0 MIDI 1.0, alt 1 UMP), Group Terminal Blocks, UMP stream discovery, DIN bridge | **Done, tested on hardware.** Results in `docs/checkpoint-1-results.md`. Three checks (5b, 6a, 6c) were deferred to stage 4. |
-| 2 | Scale instrument: scale engine, five layouts, 25 scales, velocity modes and curves, poly/channel pressure from the raw ADC, Setup menu, settings saved to flash | **Done and host-tested. Hardware checkpoint pending.** Procedure in `docs/checkpoint-2-instrument.md`. |
-| 2b | Two-stage velocity (a fourth velocity mode) and a lower library press threshold | **Done and host-tested.** The thresholds are first guesses, to be tuned from the player's MIDI logs. |
-| 2c | Intonation: Pico2Seq's 29 tunings (equal, just, historical temperaments, Indian, xenharmonic), 57 scales, Tuning page, A4 reference, MIDI 2.0 pitch attribute on notes | **Done and host-tested.** Hardware check pending (section 18 of `docs/checkpoint-2-instrument.md`). |
-| 2d | Six colour palettes, three paired presets, and a split surface with a palette and MIDI channel for each half. Individual palettes and split settings are available through Property Exchange | **Done and host-tested.** Hardware check pending (section 19 of `docs/checkpoint-2-instrument.md`). |
-| 3 | MIDI-CI with Property Exchange (DAW/editor discovery, edit settings from the PC) | **Discovery, Endpoint Inquiry and Property Exchange (Get, Set, Subscribe) implemented and host-tested.** Hardware check with MIDI2Sound pending. |
-| 4 | Final hardware pass, including MIDI-CI and the deferred stage 1 checks | Not started. |
+| 1 | USB MIDI 2.0 transport: new descriptors (alt 0 MIDI 1.0, alt 1 UMP), Group Terminal Blocks, UMP stream discovery, DIN bridge | **Tested on hardware.** Results in `docs/checkpoint-1-results.md`.  |
+| 2 | Scale instrument: scale engine, five layouts, 25 scales, velocity modes and curves, poly/channel pressure from the raw ADC, Setup menu, settings saved to flash | **Done, tested on hardware.**  |
+| 2b | Two-stage velocity (a fourth velocity mode) and a lower library press threshold | **Tested on hardware.** |
+| 2c | Intonation: Pico2Seq's 29 tunings (equal, just, historical temperaments, Indian, xenharmonic), 57 scales, Tuning page, A4 reference, MIDI 2.0 pitch attribute on notes | **Tested on hardware.** |
+| 2d | Six colour palettes, three paired presets, and a split surface with a palette and MIDI channel for each half. Individual palettes and split settings are available through Property Exchange |  **Tested on hardware.** |
+| 3 | MIDI-CI with Property Exchange (DAW/editor discovery, edit settings from the PC) | **Discovery, Endpoint Inquiry and Property Exchange (Get, Set, Subscribe) implemented and host-tested and tested on hardware.** |
+
 
 The app has 101 KB of flash and 20 KB of RAM. `make` prints the exact flash margin.
 
