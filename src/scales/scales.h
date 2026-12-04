@@ -6,11 +6,13 @@
 #include <stdint.h>
 
 /* Twelve-note scales first, then All Degrees, then tuning-specific scales.
- * Indexes are used by saved settings and X-ScaleSettings. */
-#define SCALE_COUNT 56
-#define SCALE_HARMONIC_MINOR 15
-#define SCALE_PHRYGIAN_DOMINANT 19
-#define SCALE_CHROMATIC 25
+ * Indexes are used by saved settings and X-ScaleSettings: a change to them
+ * needs a new settings version that maps the old ones. */
+#define SCALE_COUNT 57
+#define SCALE_LYDIAN_DOMINANT 15
+#define SCALE_HARMONIC_MINOR 16
+#define SCALE_PHRYGIAN_DOMINANT 20
+#define SCALE_CHROMATIC 26
 #define SCALE_TWELVE_COUNT (SCALE_CHROMATIC + 1)
 #define SCALE_ALL_DEGREES SCALE_TWELVE_COUNT
 #define SCALE_MAQAM_RAST (SCALE_ALL_DEGREES + 1)

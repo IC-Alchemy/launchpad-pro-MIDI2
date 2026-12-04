@@ -46,12 +46,12 @@ static void test_record_round_trip(void)
 	s.velocity_mode = VEL_TWO_STAGE; s.velocity_curve = CURVE_HARD;
 	s.pressure_mode = PRESS_OFF; s.pressure_threshold = THRESH_HIGH;
 	s.din_mirror = 1; s.channel = 15; s.pressure_smoothing = SMOOTH_HEAVY;
-	s.tuning = 96; s.scale = 22; s.a4_tenths = 4321;
+	s.tuning = 96; s.scale = 23; s.a4_tenths = 4321;
 	s.palette = PALETTE_CONTRAST; s.split_mode = SPLIT_Y; s.upper_palette = PALETTE_GLACIER; s.upper_channel = 9;
 	s.pressure_response = PRESP_HEAVY;
 	settings_encode(&s, rec);
 	CHECK_EQ(SETTINGS_RECORD_LEN, 32);
-	CHECK_MEM(rec, "LPM2\x08", 5);
+	CHECK_MEM(rec, "LPM2\x09", 5);
 	CHECK_EQ(rec[16], SMOOTH_HEAVY);
 	CHECK_EQ(rec[17], 96);
 	CHECK_EQ(rec[18], 4321 & 0xFF);
@@ -167,7 +167,7 @@ static void test_v3_record_loads_without_split(void)
 	memcpy(io_flash, v3, 21);
 	settings_load(&s);
 	CHECK_EQ(s.root, 7);
-	CHECK_EQ(s.scale, 22);
+	CHECK_EQ(s.scale, 23);  /* Marwa Thaat */
 	CHECK_EQ(s.channel, 9);
 	CHECK_EQ(s.tuning, 96);
 	CHECK_EQ(s.a4_tenths, 4321);
@@ -332,6 +332,66 @@ static void test_v7_record_copies_play_to_upper(void)
 	CHECK_EQ(back.upper_pressure_threshold, THRESH_HIGH);
 	CHECK_EQ(back.upper_pressure_smoothing, SMOOTH_HEAVY);
 	CHECK_EQ(back.upper_pressure_response, PRESP_FIRM);
+}
+
+/* a v8 record from before Lydian Dominant: scales from its place on move up one */
+static void test_v8_record_makes_room_for_lydian_dominant(void)
+{
+	static const struct { uint8_t tuning, old, now; } CASES[] = {
+		{0, 14, 14},                      /* Melodic Minor stays */
+		{0, 15, SCALE_HARMONIC_MINOR},
+		{0, 25, SCALE_CHROMATIC},
+		{1, 27, SCALE_MAQAM_RAST},        /* 24-EDO */
+		{3, 34, 35},                      /* 31-EDO Major */
+		{96, 19, SCALE_PHRYGIAN_DOMINANT},
+	};
+	struct settings s, back;
+	uint8_t rec[SETTINGS_RECORD_LEN];
+	uint8_t sum;
+	unsigned k;
+	int i;
+
+	for (k = 0; k < sizeof CASES / sizeof CASES[0]; k++) {
+		settings_defaults(&s);
+		s.tuning = CASES[k].tuning;
+		s.scale = CASES[k].now;
+		CHECK(settings_valid(&s));
+		settings_encode(&s, rec);
+		rec[4] = 8;
+		rec[6] = CASES[k].old;
+		sum = 0;
+		for (i = 0; i < SETTINGS_RECORD_LEN - 1; i++) sum = (uint8_t)(sum + rec[i]);
+		rec[SETTINGS_RECORD_LEN - 1] = (uint8_t)(0u - sum);
+		settings_defaults(&back);
+		CHECK_EQ(settings_decode(rec, &back), 1);
+		CHECK_EQ(back.scale, CASES[k].now);
+		CHECK(same(&back, &s));
+	}
+	/* 56 was never a scale */
+	rec[6] = 56;
+	sum = 0;
+	for (i = 0; i < SETTINGS_RECORD_LEN - 1; i++) sum = (uint8_t)(sum + rec[i]);
+	rec[SETTINGS_RECORD_LEN - 1] = (uint8_t)(0u - sum);
+	CHECK_EQ(settings_decode(rec, &back), 0);
+}
+
+/* the first scale table's Lydian Dominant (26) comes back as itself */
+static void test_v3_record_keeps_lydian_dominant(void)
+{
+	struct settings s;
+	uint8_t v3[21] = {'L', 'P', 'M', '2', 3, 2, 26, 2, 4, 1, 2, 1, 0, 1, 1, 9, 3, 0,
+	                  4400 & 0xFF, 4400 >> 8, 0};
+	uint8_t sum = 0;
+	int i;
+
+	for (i = 0; i < 20; i++) sum = (uint8_t)(sum + v3[i]);
+	v3[20] = (uint8_t)(0u - sum);
+	io_stub_reset();
+	memset(io_flash, 0xFF, sizeof io_flash);
+	memcpy(io_flash, v3, 21);
+	settings_load(&s);
+	CHECK_EQ(s.root, 2);
+	CHECK_EQ(s.scale, SCALE_LYDIAN_DOMINANT);
 }
 
 static void test_surface_fields_validated(void)
@@ -532,6 +592,8 @@ void test_settings_all(void)
 	RUN(test_pressure_response_validated);
 	RUN(test_upper_play_round_trip);
 	RUN(test_v7_record_copies_play_to_upper);
+	RUN(test_v8_record_makes_room_for_lydian_dominant);
+	RUN(test_v3_record_keeps_lydian_dominant);
 	RUN(test_surface_fields_validated);
 	RUN(test_tuning_fields_validated);
 	RUN(test_blank_flash_loads_defaults);

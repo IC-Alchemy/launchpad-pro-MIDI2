@@ -282,8 +282,9 @@ static void test_menu_drawing(void)
 	CHECK(led_is(51, 8, 0, 0));
 	CHECK(led_is(41, 0, 0, 63));   /* Major */
 	CHECK(led_is(11, 0, 0, 8));    /* scale 24 */
-	CHECK(led_is(12, 0, 0, 8));    /* Chromatic */
-	CHECK(led_is(13, 0, 0, 0));
+	CHECK(led_is(12, 0, 0, 8));    /* scale 25 */
+	CHECK(led_is(13, 0, 0, 8));    /* Chromatic */
+	CHECK(led_is(14, 0, 0, 0));
 	CHECK(led_is(18, 0, 0, 0));
 	CHECK(led_is(86, 63, 24, 0));  /* In-key 4ths */
 	CHECK(led_is(83, 8, 3, 0));

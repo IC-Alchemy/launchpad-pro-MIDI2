@@ -19,6 +19,7 @@ const struct scale_def SCALES[SCALE_COUNT] = {
 	{"True Minor Pentatonic", 5, 0, {0, 2, 3, 7, 9}},
 	{"Major Pentatonic", 5, 0, {0, 2, 4, 7, 9}},
 	{"Melodic Minor",    7, 0, {0, 2, 3, 5, 7, 9, 11}},
+	{"Lydian Dominant",  7, 0, {0, 2, 4, 6, 7, 9, 10}},
 	{"Harmonic Minor",   7, 0, {0, 2, 3, 5, 7, 8, 11}},
 	{"Locrian Natural 6", 7, 0, {0, 1, 3, 5, 6, 9, 10}},
 	{"Ionian #5",         7, 0, {0, 2, 4, 5, 8, 9, 11}},

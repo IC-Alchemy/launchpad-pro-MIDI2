@@ -31,10 +31,16 @@ with 0, any release may change settings or MIDI behaviour.
   each second, and `tools/velocity_log.py` shows them. Untested on hardware:
   short sample times may read low or let pads bleed into each other. Stock at
   every power-up and never saved.
+- Lydian Dominant is back among the twelve-note scales, right after Melodic
+  Minor (Scale page pad 38, `X-ScaleList` index 15), so Alembic presets in
+  that scale set it on the Launchpad too.
 
 ### Changed
-- The saved settings record is version 8 (32 bytes). A version 7 record loads
-  with both halves using the settings the grid had.
+- The saved settings record is version 9 (32 bytes). A version 7 record loads
+  with both halves using the settings the grid had. Records from versions 6
+  to 8 keep their scale: indices from 15 on move up one to make room for
+  Lydian Dominant. `X-ScaleSettings` and `X-ScaleList` indices from 15 on
+  move up one the same way.
 - Property Exchange Set bodies can be up to 448 bytes (was 256), so a full
   `X-PlayOptions` body fits.
 

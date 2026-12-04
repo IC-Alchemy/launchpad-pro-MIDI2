@@ -82,7 +82,7 @@ Scale page (button 95, the default menu page):
 | 7 | 72, 73, 75, 76, 77 | Root C#, D#, F#, G#, A# | green |
 | 6 | 61 to 67 | Root C, D, E, F, G, A, B | green |
 | 5 | 51 to 58 | Octave 0 to 7 | red |
-| 4, 3, 2, 1 | 41 to 48, 31 to 38, 21 to 28, 11 to 12 | The scales the current tuning offers, in order. Twelve-note tunings offer 26 scales, starting with Major and ending with Chromatic. The seven harmonic-minor modes run from pad 38 through pad 26. Other tunings show their own scales from pad 41 on. | blue |
+| 4, 3, 2, 1 | 41 to 48, 31 to 38, 21 to 28, 11 to 13 | The scales the current tuning offers, in order. Twelve-note tunings offer 27 scales, starting with Major and ending with Chromatic. Lydian Dominant is pad 38, after Melodic Minor, and the seven harmonic-minor modes run from pad 21 through pad 27. Other tunings show their own scales from pad 41 on. | blue |
 
 Surface page (button 98). The second half's settings are on top and the
 primary half's below. The left round buttons work here and on the play page.
